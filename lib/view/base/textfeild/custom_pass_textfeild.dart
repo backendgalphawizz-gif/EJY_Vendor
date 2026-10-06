@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:sixvalley_vendor_app/provider/theme_provider.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
 
@@ -26,62 +25,71 @@ class CustomPasswordTextFieldState extends State<CustomPasswordTextField> {
     });
   }
 
+  OutlineInputBorder _outline(Color color, {double width = 1}) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        borderSide: BorderSide(color: color, width: width),
+      );
+
   @override
   Widget build(BuildContext context) {
-    return Container(height: 42,
+    final Color borderColor = widget.border
+        ? Theme.of(context).hintColor.withOpacity(.45)
+        : ColorResources.border(context);
+    return SizedBox(
       width: double.infinity,
-      decoration: BoxDecoration(
-        border:widget.border? Border.all(width: 1, color: Theme.of(context).hintColor.withOpacity(.35)):null,
-        color: Theme.of(context).highlightColor,
-        borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-        boxShadow: [
-          BoxShadow(color: Provider.of<ThemeProvider>(context, listen: false).darkTheme? Theme.of(context).primaryColor.withOpacity(0):
-          Colors.grey.withOpacity(0.2), spreadRadius: 1, blurRadius: 7, offset: const Offset(0, 1)) // changes position of shadow
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(6),
-        child: TextFormField(
-          cursorColor: Theme.of(context).primaryColor,
-          controller: widget.controller,
-          obscureText: _obscureText,
-          focusNode: widget.focusNode,
-          textInputAction: widget.textInputAction ?? TextInputAction.next,
-          onFieldSubmitted: (v) {
-            setState(() {
-              widget.textInputAction == TextInputAction.done
-                  ? FocusScope.of(context).consumeKeyboardToken()
-                  : FocusScope.of(context).requestFocus(widget.nextNode);
-            });
-          },
-          validator: (value) {
-            return null;
-          },
-          decoration: InputDecoration(
-              prefixIconConstraints: const BoxConstraints(
-                minWidth: 20, minHeight: 20),
-              prefixIcon: widget.prefixIconImage != null ?
-              Container(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+      child: TextFormField(
+        cursorColor: Theme.of(context).primaryColor,
+        controller: widget.controller,
+        obscureText: _obscureText,
+        focusNode: widget.focusNode,
+        style: robotoRegular.copyWith(
+            fontSize: Dimensions.fontSizeDefault + 1,
+            color: ColorResources.textPrimary(context)),
+        textInputAction: widget.textInputAction ?? TextInputAction.next,
+        onFieldSubmitted: (v) {
+          setState(() {
+            widget.textInputAction == TextInputAction.done
+                ? FocusScope.of(context).consumeKeyboardToken()
+                : FocusScope.of(context).requestFocus(widget.nextNode);
+          });
+        },
+        validator: (value) {
+          return null;
+        },
+        decoration: InputDecoration(
+            prefixIconConstraints: const BoxConstraints(
+              minWidth: 20, minHeight: 20),
+            prefixIcon: widget.prefixIconImage != null ?
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  Dimensions.space8, Dimensions.space8, Dimensions.space12, Dimensions.space8),
+              child: Container(padding: const EdgeInsets.all(Dimensions.space8),
                   decoration: BoxDecoration(
-                      color: Theme.of(context).primaryColor.withOpacity(.135)
+                      color: ColorResources.primaryTint(context),
+                      borderRadius: BorderRadius.circular(Dimensions.radiusMedium)
                   ),
-                  child: Image.asset(widget.prefixIconImage!,width: 20, height: 20,)):const SizedBox(),
-
-              suffixIcon: GestureDetector(onTap: _toggle,
-                  child: Icon(_obscureText ? Icons.visibility_off : Icons.visibility, size: 20,)),
-              suffixIconConstraints:  const BoxConstraints(
-                minWidth: 50,
-                minHeight: 20,
-              ),
-              hintText: widget.hintTxt ?? '',
-              contentPadding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 15),
-              isDense: true,
-              filled: true,
-              focusedBorder: OutlineInputBorder( borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-                  borderSide: BorderSide(color: Theme.of(context).primaryColor)),
-              fillColor: Theme.of(context).highlightColor,
-              hintStyle: titilliumRegular.copyWith(color: Theme.of(context).hintColor),
-              border: InputBorder.none),
+                  child: Image.asset(widget.prefixIconImage!,width: 18, height: 18,)),
+            ) : null,
+            suffixIcon: GestureDetector(onTap: _toggle,
+                child: Icon(
+                  _obscureText ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                  size: 20,
+                  color: Theme.of(context).hintColor,
+                )),
+            suffixIconConstraints:  const BoxConstraints(
+              minWidth: 48,
+              minHeight: 20,
+            ),
+            hintText: widget.hintTxt ?? '',
+            contentPadding: const EdgeInsets.symmetric(vertical: 14.0, horizontal: 14),
+            isDense: true,
+            filled: true,
+            fillColor: Theme.of(context).highlightColor,
+            hintStyle: titilliumRegular.copyWith(color: Theme.of(context).hintColor.withOpacity(.85)),
+            border: _outline(borderColor),
+            enabledBorder: _outline(borderColor),
+            focusedBorder: _outline(Theme.of(context).primaryColor, width: 1.5),
         ),
       ),
     );

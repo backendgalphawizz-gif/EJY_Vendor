@@ -22,63 +22,71 @@ class ConfirmationDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall)),
-      insetPadding: const EdgeInsets.all(30),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusLarge)),
+      insetPadding: const EdgeInsets.all(Dimensions.space24),
       clipBehavior: Clip.antiAliasWithSaveLayer,
-      child: SizedBox(width: 500, child: Padding(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 500), child: Padding(
+        padding: const EdgeInsets.fromLTRB(Dimensions.space24, Dimensions.space24, Dimensions.space24, Dimensions.space20),
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
 
-          Padding(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-            child: Image.asset(icon, width: 50, height: 50),
-          ),
-
-          title != null ? Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-            child: Text(
-              title!, textAlign: TextAlign.center,
-              style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraLarge, color: color ?? Colors.red),
-            ),
-          ) : const SizedBox(),
-
-          Padding(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-            child: Column(
-              children: [
-                Text(description??'', style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeLarge), textAlign: TextAlign.center),
-                refund?
-                TextFormField(
-                  controller: note,
-                  decoration: InputDecoration(
-                    hintText: getTranslated('note', context),
-                  ),
-                  textAlign: TextAlign.center,
-
-                ):const SizedBox()
-              ],
-            ),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeLarge),
-
-        Consumer<ShippingProvider>(builder: (context, shippingProvider, child) {
-          return !shippingProvider.isLoading ? Row(children: [
-            Expanded(child: InkWell(
-              onTap: () => Navigator.pop(context),
-              child: CustomButton(
-                btnTxt: getTranslated('no',context),
-                onTap: () => Navigator.pop(context),
+            Container(
+              padding: const EdgeInsets.all(Dimensions.space16),
+              decoration: BoxDecoration(
+                color: (color ?? ColorResources.danger).withOpacity(.10),
+                shape: BoxShape.circle,
               ),
-            )),
-            const SizedBox(width: Dimensions.paddingSizeLarge),
-            Expanded(child: CustomButton(
-              btnTxt: getTranslated('yes',context),
-              onTap: () =>  onYesPressed(),
-            )),
+              child: Image.asset(icon, width: 40, height: 40),
+            ),
+            const SizedBox(height: Dimensions.space16),
 
-          ]) : const Center(child: CircularProgressIndicator());
-        }),
-      ])),
+            title != null ? Text(
+              title!, textAlign: TextAlign.center,
+              style: ubuntuTitle.copyWith(fontSize: Dimensions.fontSizeExtraLargeTwenty - 2, color: color ?? ColorResources.danger),
+            ) : const SizedBox(),
+
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: Dimensions.space12),
+              child: Column(
+                children: [
+                  Text(description??'', style: ubuntuBody.copyWith(fontSize: Dimensions.fontSizeDefault + 1, color: ColorResources.textSecondary(context)), textAlign: TextAlign.center),
+                  refund?
+                  Padding(
+                    padding: const EdgeInsets.only(top: Dimensions.space12),
+                    child: TextFormField(
+                      controller: note,
+                      decoration: InputDecoration(
+                        hintText: getTranslated('note', context),
+                        isDense: true,
+                        contentPadding: const EdgeInsets.all(Dimensions.space12),
+                      ),
+                      textAlign: TextAlign.center,
+
+                    ),
+                  ):const SizedBox()
+                ],
+              ),
+            ),
+            const SizedBox(height: Dimensions.space8),
+
+          Consumer<ShippingProvider>(builder: (context, shippingProvider, child) {
+            return !shippingProvider.isLoading ? Row(children: [
+              Expanded(child: CustomButton(
+                btnTxt: getTranslated('no',context),
+                isOutlined: true,
+                backgroundColor: ColorResources.textSecondary(context),
+                onTap: () => Navigator.pop(context),
+              )),
+              const SizedBox(width: Dimensions.space12),
+              Expanded(child: CustomButton(
+                btnTxt: getTranslated('yes',context),
+                onTap: () =>  onYesPressed(),
+              )),
+
+            ]) : const Center(child: CircularProgressIndicator());
+          }),
+        ])),
+      ),
     ));
   }
 }

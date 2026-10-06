@@ -50,7 +50,7 @@ class ColorResources {
     return Provider.of<ThemeProvider>(context).darkTheme ? const Color(0xFF2e2e2e) : const Color(0xFFF9F9F9);
   }
   static Color getHomeBg(BuildContext context) {
-    return Provider.of<ThemeProvider>(context).darkTheme ? const Color(0xFF343636) : const Color(0xFFF3F3F3);
+    return Provider.of<ThemeProvider>(context).darkTheme ? darkBackground : lightBackground;
   }
   static Color getImageBg(BuildContext context) {
     return Provider.of<ThemeProvider>(context).darkTheme ? const Color(0xFF3f4347) : const Color(0xFFE2F0FF);
@@ -147,6 +147,56 @@ class ColorResources {
     return Provider.of<ThemeProvider>(context).darkTheme ? const Color(0xFFFFFFFF) : const Color(0xFF000743);
   }
 
+
+  static const Color brandPrimary = Color(0xFFFF3030);
+  static const Color brandPrimaryDark = Color(0xFFD92121);
+  static const Color brandPrimaryTint = Color(0xFFFFF1F1);
+
+  static const Color success = Color(0xFF1E9E5A);
+  static const Color warning = Color(0xFFF59E0B);
+  static const Color info = Color(0xFF2F80ED);
+  static const Color danger = Color(0xFFE53935);
+
+  static const Color lightBackground = Color(0xFFF6F7F9);
+  static const Color lightSurface = Color(0xFFFFFFFF);
+  static const Color lightBorder = Color(0xFFE6E8EC);
+  static const Color lightTextPrimary = Color(0xFF1B1F27);
+  static const Color lightTextSecondary = Color(0xFF6B7280);
+
+  static const Color darkBackground = Color(0xFF121212);
+  static const Color darkSurface = Color(0xFF1E1E1E);
+  static const Color darkSurfaceHigh = Color(0xFF2A2A2A);
+  static const Color darkBorder = Color(0xFF33363B);
+  static const Color darkTextPrimary = Color(0xFFECEDEF);
+  static const Color darkTextSecondary = Color(0xFFA3A8B0);
+
+  static bool _isDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  static Color surface(BuildContext context) =>
+      _isDark(context) ? darkSurface : lightSurface;
+
+  static Color surfaceVariant(BuildContext context) =>
+      _isDark(context) ? darkSurfaceHigh : const Color(0xFFF2F4F7);
+
+  static Color border(BuildContext context) =>
+      _isDark(context) ? darkBorder : lightBorder;
+
+  static Color textPrimary(BuildContext context) =>
+      _isDark(context) ? darkTextPrimary : lightTextPrimary;
+
+  static Color textSecondary(BuildContext context) =>
+      _isDark(context) ? darkTextSecondary : lightTextSecondary;
+
+  static Color primaryTint(BuildContext context) => _isDark(context)
+      ? brandPrimary.withOpacity(0.16)
+      : brandPrimaryTint;
+
+  static Color shimmerBase(BuildContext context) =>
+      _isDark(context) ? const Color(0xFF2A2A2A) : const Color(0xFFE8EAED);
+
+  static Color shimmerHighlight(BuildContext context) =>
+      _isDark(context) ? const Color(0xFF3A3A3A) : const Color(0xFFF7F8FA);
 
   static Color secondaryColor = const Color(0xFFE0EC53);
   static const Color black = Color(0xff000000);

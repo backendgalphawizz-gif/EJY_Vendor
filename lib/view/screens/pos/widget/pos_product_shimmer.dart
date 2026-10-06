@@ -24,8 +24,8 @@ class PosProductShimmer extends StatelessWidget {
             boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.3), spreadRadius: 1, blurRadius: 5)],
           ),
           child: Shimmer.fromColors(
-            baseColor: Colors.grey[300]!,
-            highlightColor: Colors.grey[100]!,
+            baseColor: ColorResources.shimmerBase(context),
+            highlightColor: ColorResources.shimmerHighlight(context),
             enabled: true,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               // Product Image

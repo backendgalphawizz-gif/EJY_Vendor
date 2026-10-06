@@ -15,38 +15,29 @@ class MyDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Color accent = isFailed ? ColorResources.danger : Theme.of(context).primaryColor;
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      child: Padding(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-        child: Stack(clipBehavior: Clip.none, children: [
-
-          Positioned(
-            left: 0, right: 0, top: -55,
-            child: Container(
-              height: 80,
-              width: 80,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusLarge)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(Dimensions.space24, Dimensions.space32, Dimensions.space24, Dimensions.space24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              height: 76,
+              width: 76,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: isFailed ? ColorResources.getRed(context) : Theme.of(context).primaryColor, shape: BoxShape.circle),
-              child: Transform.rotate(angle: rotateAngle, child: Icon(icon, size: 40, color: Colors.white)),
+              decoration: BoxDecoration(color: accent.withOpacity(.12), shape: BoxShape.circle),
+              child: Transform.rotate(angle: rotateAngle, child: Icon(icon, size: 34, color: accent)),
             ),
-          ),
-
-          Padding(
-            padding: const EdgeInsets.only(top: 40),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(title!, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
-              Text(description!, textAlign: TextAlign.center, style: titilliumRegular),
-              const SizedBox(height: Dimensions.paddingSizeLarge),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-                child: CustomButton(btnTxt: getTranslated('ok', context), onTap: () => Navigator.pop(context)),
-              ),
-            ]),
-          ),
-
-        ]),
+            const SizedBox(height: Dimensions.space20),
+            Text(title!, textAlign: TextAlign.center, style: ubuntuTitle.copyWith(color: ColorResources.textPrimary(context))),
+            const SizedBox(height: Dimensions.space8),
+            Text(description!, textAlign: TextAlign.center, style: ubuntuBody.copyWith(color: ColorResources.textSecondary(context), height: 1.4)),
+            const SizedBox(height: Dimensions.space24),
+            CustomButton(btnTxt: getTranslated('ok', context), onTap: () => Navigator.pop(context)),
+          ]),
+        ),
       ),
     );
   }

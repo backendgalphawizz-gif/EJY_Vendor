@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:sixvalley_vendor_app/helper/price_converter.dart';
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
 import 'package:sixvalley_vendor_app/utill/color_resources.dart';
@@ -15,14 +14,16 @@ class InfoItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final TextStyle valueStyle = ubuntuTitle.copyWith(color: ColorResources.textPrimary(context));
     return Padding(
       padding: const EdgeInsets.only(right: Dimensions.paddingSizeExtraSmall),
       child: Container(height: 120,
+        padding: const EdgeInsets.all(Dimensions.space8),
         decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-          boxShadow: [BoxShadow(color: ColorResources.getPrimary(context).withOpacity(.05),
-              spreadRadius: -3, blurRadius: 12, offset: Offset.fromDirection(0,6))],
+          color: ColorResources.surface(context),
+          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+          border: Border.all(color: ColorResources.border(context)),
+          boxShadow: ThemeShadow.card(context),
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -31,27 +32,25 @@ class InfoItem extends StatelessWidget {
                 padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
                 decoration: BoxDecoration(
                     color: Theme.of(context).primaryColor,
-                    borderRadius: BorderRadius.circular(Dimensions.iconSizeExtraLarge)
+                    borderRadius: BorderRadius.circular(Dimensions.radiusMedium)
                 ),
                 child: Image.asset(icon!)),
 
             Padding(
               padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall),
-              child: !isMoney? Text(amount!,
-                style: titilliumSemiBold.copyWith(color:  Theme.of(context).primaryColor,
-                    fontSize: Dimensions.fontSizeLarge),):
-              Text(PriceConverter.convertPrice(
-                  context, double.tryParse(amount ?? '0') ?? 0),
-                style: titilliumSemiBold.copyWith(color:  Theme.of(context).primaryColor,
-                    fontSize: Dimensions.fontSizeLarge),),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: !isMoney? Text(amount!, style: valueStyle):
+                Text(PriceConverter.convertPrice(
+                    context, double.tryParse(amount ?? '0') ?? 0),
+                  style: valueStyle),
+              ),
             ),
 
-
-
-
             Text(getTranslated(title, context)!,
-              style: titilliumRegular.copyWith(color:  Theme.of(context).hintColor,
-                  fontSize: Dimensions.fontSizeLarge),),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: ubuntuCaption.copyWith(color: ColorResources.textSecondary(context)),),
           ],),
       ),
     );

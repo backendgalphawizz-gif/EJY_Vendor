@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class CustomDivider extends StatelessWidget {
   final double height;
   final Color color;
-  const CustomDivider({Key? key, this.height = 1, this.color = Colors.grey}) : super(key: key);
+  const CustomDivider({Key? key, this.height = 1, this.color = const Color(0xFFB8BCC4)}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {

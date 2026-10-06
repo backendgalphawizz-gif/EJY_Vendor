@@ -25,7 +25,11 @@ class TitleRow extends StatelessWidget {
     }
 
     return Row(children: [
-      Text(title!, style: robotoBold.copyWith(color: color ?? (isPopular? Theme.of(context).cardColor : isPrimary? Theme.of(context).primaryColor : ColorResources.titleColor(context)))),
+      Flexible(
+        flex: 3,
+        child: Text(title!, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: ubuntuTitle.copyWith(color: color ?? (isPopular? Theme.of(context).cardColor : isPrimary? Theme.of(context).primaryColor : ColorResources.textPrimary(context)))),
+      ),
       eventDuration == null
           ? const Expanded(child: SizedBox.shrink())
           : Expanded(
@@ -42,16 +46,21 @@ class TitleRow extends StatelessWidget {
       onTap != null
           ? InkWell(
               onTap: onTap as void Function()?,
-              child: Row(children: [
-                isDetailsPage == null ? Text(getTranslated('VIEW_ALL', context)!,
-                        style: titilliumRegular.copyWith(
-                          color: color ?? (isPopular? Theme.of(context).cardColor : Theme.of(context).primaryColor),
-                          fontSize: Dimensions.fontSizeDefault,
-                          decoration: TextDecoration.underline
-                        ))
-                    : const SizedBox.shrink(),
-
-              ]),
+              borderRadius: BorderRadius.circular(Dimensions.radiusMedium),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Dimensions.space4, vertical: Dimensions.space4),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  isDetailsPage == null ? Text(getTranslated('VIEW_ALL', context)!,
+                          style: titilliumSemiBold.copyWith(
+                            color: color ?? (isPopular? Theme.of(context).cardColor : Theme.of(context).primaryColor),
+                            fontSize: Dimensions.fontSizeSmall + 1,
+                          ))
+                      : const SizedBox.shrink(),
+                  if (isDetailsPage == null)
+                    Icon(Icons.chevron_right_rounded, size: 18,
+                        color: color ?? (isPopular? Theme.of(context).cardColor : Theme.of(context).primaryColor)),
+                ]),
+              ),
             )
           : const SizedBox.shrink(),
     ]);

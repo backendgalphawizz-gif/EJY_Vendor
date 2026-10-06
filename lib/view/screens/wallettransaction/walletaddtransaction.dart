@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../provider/transaction_provider.dart';
+import '../../../utill/color_resources.dart';
+import '../../../utill/dimensions.dart';
+import '../../base/app_loading.dart';
 import '../../base/no_data_screen.dart';
 import '../transaction/widget/transaction_widget.dart';
 
@@ -25,20 +28,19 @@ class _AalletaddTransactionState extends State<AalletaddTransaction> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ColorResources.getHomeBg(context),
       body: Consumer<TransactionProvider>(
           builder: (context, transactionProvider, child) {
         return transactionProvider.walletLoading
-            ? Center(
-                child: CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                        Theme.of(context).primaryColor)))
+            ? const AppLoading()
             : transactionProvider.walletList.isNotEmpty
                 ? ListView.builder(
+                    padding: const EdgeInsets.symmetric(vertical: Dimensions.space12),
                     itemCount: transactionProvider.walletList.length,
                     itemBuilder: (context, index) => TransactionGetWalletWidget(
                         transactionModel:
                             transactionProvider.walletList[index]))
-                : const NoDataScreen();
+                : const NoDataScreen(icon: Icons.receipt_long_outlined);
       }),
     );
   }

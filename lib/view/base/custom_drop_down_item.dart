@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
 
@@ -19,16 +20,18 @@ class CustomDropDownItem extends StatelessWidget {
         title != null?
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-          child: Text(getTranslated(title, context)!, style: robotoRegular,),
+          child: Text(getTranslated(title, context)!, style: robotoMedium.copyWith(
+              fontSize: Dimensions.fontSizeSmall + 1,
+              color: ColorResources.textSecondary(context)),),
         ):const SizedBox(),
 
-        Padding(padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault, Dimensions.paddingSizeSmall, Dimensions.paddingSizeDefault,0),
-          child: Container(height: 45,
-            padding: const EdgeInsets.only(left: Dimensions.paddingSizeSmall,
-                right: Dimensions.paddingSizeSmall),
+        Padding(padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault, Dimensions.space8, Dimensions.paddingSizeDefault,0),
+          child: Container(height: Dimensions.inputHeight,
+            padding: const EdgeInsets.only(left: Dimensions.space12,
+                right: Dimensions.space12),
             decoration: BoxDecoration(color: Theme.of(context).highlightColor,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(width: .5, color: Theme.of(context).hintColor.withOpacity(.5))
+                borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                border: Border.all(width: 1, color: ColorResources.border(context))
             ),
             alignment: Alignment.center,
             child: widget,

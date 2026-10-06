@@ -12,8 +12,13 @@ import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/images.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
+import 'package:sixvalley_vendor_app/view/base/app_error_state.dart';
+import 'package:sixvalley_vendor_app/view/base/app_loading.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_app_bar.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_image.dart';
+import 'package:sixvalley_vendor_app/view/base/info_row.dart';
+import 'package:sixvalley_vendor_app/view/base/no_data_screen.dart';
+import 'package:sixvalley_vendor_app/view/base/status_chip.dart';
 import 'package:sixvalley_vendor_app/view/screens/Subcriptionplans/MyBookingDetails.dart';
 import 'package:sixvalley_vendor_app/view/screens/notification/notification_app_bar_action.dart';
 import '../Service/MyBookingModel.dart';
@@ -28,6 +33,7 @@ class MyBookingPage extends StatefulWidget {
 class _MyBookingPageState extends State<MyBookingPage> {
   MyBookingModel? bookingServiceList;
   bool isLoading = true;
+  bool _loadError = false;
 
   @override
   void initState() {
@@ -54,11 +60,23 @@ class _MyBookingPageState extends State<MyBookingPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: Text(title),
-          content: Text(message),
+          titlePadding: const EdgeInsets.fromLTRB(
+              Dimensions.space24, Dimensions.space24, Dimensions.space24, 0),
+          contentPadding: const EdgeInsets.fromLTRB(Dimensions.space24,
+              Dimensions.space12, Dimensions.space24, Dimensions.space8),
+          actionsPadding: const EdgeInsets.fromLTRB(Dimensions.space16, 0,
+              Dimensions.space16, Dimensions.space16),
+          title: Text(title,
+              style: ubuntuTitle.copyWith(
+                  color: ColorResources.textPrimary(context))),
+          content: Text(message,
+              style: ubuntuBody.copyWith(
+                  color: ColorResources.textSecondary(context))),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
+              style: TextButton.styleFrom(
+                  foregroundColor: ColorResources.textSecondary(context)),
               child: const Text('Cancel'),
             ),
             ElevatedButton(
@@ -79,7 +97,12 @@ class _MyBookingPageState extends State<MyBookingPage> {
     final token = prefs.getString(AppConstants.token) ?? "";
 
     try {
-      if (mounted) setState(() => isLoading = true);
+      if (mounted) {
+        setState(() {
+          isLoading = true;
+          _loadError = false;
+        });
+      }
       final headers = {
         'Authorization': 'Bearer $token',
         'Content-Type': 'application/json',
@@ -104,16 +127,31 @@ class _MyBookingPageState extends State<MyBookingPage> {
           log('MyBooking loaded: ${model.data.length} booking(s)');
         } else {
           log('MyBooking unexpected response type: ${decoded.runtimeType}');
-          if (mounted) setState(() => isLoading = false);
+          if (mounted) {
+            setState(() {
+              isLoading = false;
+              _loadError = true;
+            });
+          }
         }
       } else {
         log('MyBooking error ${response.statusCode}: ${response.reasonPhrase}');
         log('MyBooking body: ${response.body}');
-        if (mounted) setState(() => isLoading = false);
+        if (mounted) {
+          setState(() {
+            isLoading = false;
+            _loadError = true;
+          });
+        }
       }
     } catch (e, stack) {
       log('MyBooking exception: $e\n$stack');
-      if (mounted) setState(() => isLoading = false);
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+          _loadError = true;
+        });
+      }
     }
   }
 
@@ -178,44 +216,48 @@ class _MyBookingPageState extends State<MyBookingPage> {
   }) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+        padding: const EdgeInsets.all(Dimensions.space16),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.06),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-          border: Border.all(color: color.withOpacity(0.15)),
+          color: ColorResources.surface(context),
+          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+          boxShadow: ThemeShadow.card(context),
+          border: Border.all(color: ColorResources.border(context)),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: color.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
               ),
               child: Icon(icon, color: color, size: 22),
             ),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-            Text(
-              count.toString(),
-              style: robotoMedium.copyWith(
-                fontSize: Dimensions.fontSizeOverlarge,
-                color: Theme.of(context).primaryColor,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              title,
-              style: robotoRegular.copyWith(
-                fontSize: Dimensions.fontSizeDefault,
-                color: Theme.of(context).hintColor,
+            const SizedBox(width: Dimensions.space12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      count.toString(),
+                      style: ubuntuHeading.copyWith(
+                        color: ColorResources.textPrimary(context),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: ubuntuCaption.copyWith(
+                      color: ColorResources.textSecondary(context),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -227,10 +269,10 @@ class _MyBookingPageState extends State<MyBookingPage> {
   Widget _buildServiceStatsSummary() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        Dimensions.paddingSizeDefault,
-        Dimensions.paddingSizeSmall,
-        Dimensions.paddingSizeDefault,
-        Dimensions.paddingSizeExtraSmall,
+        Dimensions.space16,
+        Dimensions.space16,
+        Dimensions.space16,
+        Dimensions.space8,
       ),
       child: Row(
         children: [
@@ -240,12 +282,12 @@ class _MyBookingPageState extends State<MyBookingPage> {
             icon: Icons.medical_services_outlined,
             color: Theme.of(context).primaryColor,
           ),
-          const SizedBox(width: Dimensions.paddingSizeSmall),
+          const SizedBox(width: Dimensions.space12),
           _buildStatCard(
             title: 'Cancelled Services',
             count: _cancelledServicesCount,
             icon: Icons.cancel_outlined,
-            color: Colors.red,
+            color: ColorResources.danger,
           ),
         ],
       ),
@@ -253,80 +295,35 @@ class _MyBookingPageState extends State<MyBookingPage> {
   }
 
   Widget _buildEmptyStateContent() {
-    return Column(
-      children: [
-        SizedBox(height: MediaQuery.of(context).size.height * 0.12),
-        Icon(Icons.event_busy_outlined,
-            size: 72, color: Theme.of(context).hintColor.withOpacity(0.5)),
-        const SizedBox(height: Dimensions.paddingSizeDefault),
-        Text(
-          'No booking found',
-          textAlign: TextAlign.center,
-          style: robotoMedium.copyWith(
-            fontSize: Dimensions.fontSizeLarge,
-            color: Theme.of(context).hintColor,
-          ),
-        ),
-        const SizedBox(height: Dimensions.paddingSizeSmall),
-        Padding(
-          padding: const EdgeInsets.symmetric(
-              horizontal: Dimensions.paddingSizeExtraLarge),
-          child: Text(
+    return Padding(
+      padding: EdgeInsets.only(top: MediaQuery.of(context).size.height * 0.06),
+      child: const NoDataScreen(
+        message: 'No booking found',
+        icon: Icons.event_busy_outlined,
+        subtitle:
             'Your service bookings will appear here once customers book your services.',
-            textAlign: TextAlign.center,
-            style: robotoRegular.copyWith(
-              fontSize: Dimensions.fontSizeDefault,
-              color: Theme.of(context).hintColor,
-            ),
-          ),
-        ),
-        const SizedBox(height: Dimensions.paddingSizeLarge),
-      ],
+      ),
+    );
+  }
+
+  Widget _buildErrorStateContent() {
+    return Padding(
+      padding: EdgeInsets.only(top: MediaQuery.of(context).size.height * 0.06),
+      child: AppErrorState(
+        title: 'Unable to load bookings',
+        message: 'Please check your connection and try again.',
+        onRetry: getBookingHistory,
+      ),
     );
   }
 
   Widget _statusChip(int? status) {
-    final style = BookingStatusHelper.styleFor(status);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: style.backgroundColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        style.label,
-        style: robotoMedium.copyWith(color: style.color, fontSize: 12),
-      ),
-    );
+    return StatusChip.booking(status);
   }
 
   Widget _infoTile(IconData icon, String label, String value) {
     if (value.trim().isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 18, color: Theme.of(context).primaryColor),
-          const SizedBox(width: Dimensions.paddingSizeSmall),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label,
-                    style: robotoRegular.copyWith(
-                        fontSize: Dimensions.fontSizeSmall,
-                        color: Theme.of(context).hintColor)),
-                Text(value,
-                    style: robotoRegular.copyWith(
-                        fontSize: Dimensions.fontSizeDefault)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    return InfoRow(icon: icon, label: label, value: value);
   }
 
   Widget _buildServiceImage(Data? booking) {
@@ -368,7 +365,21 @@ class _MyBookingPageState extends State<MyBookingPage> {
   Widget _buildBookingCard(Data? booking, int index) {
     final isPending = BookingStatusHelper.isPending(booking?.status);
 
-    return InkWell(
+    return Container(
+      margin: const EdgeInsets.symmetric(
+          horizontal: Dimensions.space16, vertical: Dimensions.space8 - 2),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        boxShadow: ThemeShadow.card(context),
+      ),
+      child: Material(
+        color: ColorResources.surface(context),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+          side: BorderSide(color: ColorResources.border(context)),
+        ),
+        child: InkWell(
       onTap: () async {
         await Navigator.push(
           context,
@@ -381,54 +392,41 @@ class _MyBookingPageState extends State<MyBookingPage> {
         );
         getBookingHistory();
       },
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        margin: const EdgeInsets.symmetric(
-            horizontal: Dimensions.paddingSizeDefault,
-            vertical: Dimensions.paddingSizeExtraSmall),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.06),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-          border: Border.all(color: Colors.grey.withOpacity(0.12)),
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+              padding: const EdgeInsets.all(Dimensions.space16),
               decoration: BoxDecoration(
-                color: Theme.of(context).primaryColor.withOpacity(0.05),
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(12)),
+                color: ColorResources.primaryTint(context).withOpacity(.5),
+                border: Border(
+                    bottom: BorderSide(color: ColorResources.border(context))),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
+                      Icon(Icons.confirmation_number_outlined,
+                          size: 16, color: Theme.of(context).primaryColor),
+                      const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           'Booking ID: ${booking?.displayBookingId ?? 'N/A'}',
                           style: robotoMedium.copyWith(
-                            fontSize: Dimensions.fontSizeDefault,
+                            fontSize: Dimensions.fontSizeSmall + 1,
                             color: Theme.of(context).primaryColor,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      const SizedBox(width: Dimensions.space8),
                       _statusChip(booking?.status),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: Dimensions.space12),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -440,8 +438,8 @@ class _MyBookingPageState extends State<MyBookingPage> {
                           children: [
                             Text(
                               booking?.displayServiceName ?? 'Service',
-                              style: robotoMedium.copyWith(
-                                fontSize: Dimensions.fontSizeLarge,
+                              style: ubuntuTitle.copyWith(
+                                color: ColorResources.textPrimary(context),
                               ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
@@ -452,7 +450,7 @@ class _MyBookingPageState extends State<MyBookingPage> {
                                 Icon(
                                   Icons.person_outline,
                                   size: 16,
-                                  color: Theme.of(context).hintColor,
+                                  color: ColorResources.textSecondary(context),
                                 ),
                                 const SizedBox(width: 4),
                                 Expanded(
@@ -460,6 +458,7 @@ class _MyBookingPageState extends State<MyBookingPage> {
                                     booking?.patientName ?? 'Customer',
                                     style: robotoRegular.copyWith(
                                       fontSize: Dimensions.fontSizeDefault,
+                                      color: ColorResources.textPrimary(context),
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -483,7 +482,7 @@ class _MyBookingPageState extends State<MyBookingPage> {
                                       booking!.formattedSchedule,
                                       style: robotoRegular.copyWith(
                                         fontSize: Dimensions.fontSizeSmall,
-                                        color: Theme.of(context).hintColor,
+                                        color: ColorResources.textSecondary(context),
                                       ),
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
@@ -501,7 +500,8 @@ class _MyBookingPageState extends State<MyBookingPage> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+              padding: const EdgeInsets.fromLTRB(Dimensions.space16,
+                  Dimensions.space12, Dimensions.space16, Dimensions.space8),
               child: Column(
                 children: [
                   _infoTile(Icons.phone_outlined, 'Mobile',
@@ -520,14 +520,46 @@ class _MyBookingPageState extends State<MyBookingPage> {
             if (isPending)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                    Dimensions.paddingSizeDefault,
-                    0,
-                    Dimensions.paddingSizeDefault,
-                    Dimensions.paddingSizeDefault),
+                    Dimensions.space16,
+                    Dimensions.space4,
+                    Dimensions.space16,
+                    Dimensions.space16),
                 child: Row(
                   children: [
                     Expanded(
-                      child: ElevatedButton(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: ColorResources.danger,
+                          side: BorderSide(
+                              color: ColorResources.danger.withOpacity(.6)),
+                          minimumSize:
+                              const Size.fromHeight(Dimensions.buttonHeightSmall + 4),
+                        ),
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                        onPressed: () {
+                          showConfirmationDialog(
+                            context: context,
+                            title: 'Cancel Booking',
+                            message:
+                                'Are you sure you want to cancel this booking?',
+                            onConfirm: () => acceptReject(
+                              status: '4',
+                              id: booking?.id.toString(),
+                              bookingData: bookingServiceList?.data[index],
+                            ),
+                          );
+                        },
+                        label: Text('Cancel', style: robotoMedium),
+                      ),
+                    ),
+                    const SizedBox(width: Dimensions.space12),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          minimumSize:
+                              const Size.fromHeight(Dimensions.buttonHeightSmall + 4),
+                        ),
+                        icon: const Icon(Icons.check_rounded, size: 18),
                         onPressed: () {
                           showConfirmationDialog(
                             context: context,
@@ -543,32 +575,14 @@ class _MyBookingPageState extends State<MyBookingPage> {
                             },
                           );
                         },
-                        child: Text('Accept', style: robotoMedium),
-                      ),
-                    ),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () {
-                          showConfirmationDialog(
-                            context: context,
-                            title: 'Cancel Booking',
-                            message:
-                                'Are you sure you want to cancel this booking?',
-                            onConfirm: () => acceptReject(
-                              status: '4',
-                              id: booking?.id.toString(),
-                              bookingData: bookingServiceList?.data[index],
-                            ),
-                          );
-                        },
-                        child: Text('Cancel', style: robotoMedium),
+                        label: Text('Accept', style: robotoMedium),
                       ),
                     ),
                   ],
                 ),
               ),
           ],
+        ),
         ),
       ),
     );
@@ -592,17 +606,19 @@ class _MyBookingPageState extends State<MyBookingPage> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: const [
                   SizedBox(height: 120),
-                  Center(child: CircularProgressIndicator()),
+                  AppLoading(message: 'Loading bookings...'),
                 ],
               )
             : ListView(
                 padding: const EdgeInsets.only(
-                  bottom: Dimensions.paddingSizeDefault,
+                  bottom: Dimensions.space24,
                 ),
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
                   _buildServiceStatsSummary(),
-                  if (bookingServiceList == null ||
+                  if (bookingServiceList == null && _loadError)
+                    _buildErrorStateContent()
+                  else if (bookingServiceList == null ||
                       bookingServiceList!.data.isEmpty)
                     _buildEmptyStateContent()
                   else

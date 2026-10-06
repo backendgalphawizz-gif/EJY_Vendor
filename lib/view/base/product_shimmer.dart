@@ -23,13 +23,13 @@ class ProductShimmer extends StatelessWidget {
         return Container(
           margin: const EdgeInsets.all(5),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            color: Theme.of(context).highlightColor,
-            boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.3), spreadRadius: 1, blurRadius: 5)],
+            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+            color: ColorResources.surface(context),
+            border: Border.all(color: ColorResources.border(context)),
           ),
           child: Shimmer.fromColors(
-            baseColor: Colors.grey[300]!,
-            highlightColor: Colors.grey[100]!,
+            baseColor: ColorResources.shimmerBase(context),
+            highlightColor: ColorResources.shimmerHighlight(context),
             enabled: isEnabled,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               // Product Image

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
 
@@ -83,19 +84,24 @@ class _CustomTextFieldState extends State<CustomTextField> {
     });
   }
 
+  OutlineInputBorder _outline(Color color, {double width = 1}) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        borderSide: BorderSide(color: color, width: width),
+      );
+
   @override
   Widget build(context) {
-    return Container(
+    final Color borderColor = widget.border
+        ? Theme.of(context).hintColor.withOpacity(.45)
+        : ColorResources.border(context);
+    return SizedBox(
       width: double.infinity,
-      decoration: BoxDecoration(
-        border: widget.border
-            ? Border.all(
-                width: 1, color: Theme.of(context).hintColor.withOpacity(.35))
-            : null,
-        color: Theme.of(context).highlightColor,
-        borderRadius: BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-      ),
       child: TextFormField(
+        style: robotoRegular.copyWith(
+            fontSize: Dimensions.fontSizeDefault + 1,
+            color: ColorResources.textPrimary(context)),
+        cursorColor: Theme.of(context).primaryColor,
         controller: widget.controller,
         maxLines: widget.maxLine ?? 1,
         textCapitalization: widget.capitalization,
@@ -135,20 +141,30 @@ class _CustomTextFieldState extends State<CustomTextField> {
           prefixIcon: widget.prefixIconImage != null
               ? Padding(
                   padding: const EdgeInsets.fromLTRB(
-                      0, 0, Dimensions.paddingSizeSmall, 0),
+                      Dimensions.space8, Dimensions.space8, Dimensions.space12, Dimensions.space8),
                   child: Container(
-                      padding:
-                          const EdgeInsets.all(Dimensions.paddingSizeSmall),
+                      padding: const EdgeInsets.all(Dimensions.space8),
                       decoration: BoxDecoration(
-                          color:
-                              Theme.of(context).primaryColor.withOpacity(.135)),
+                          color: ColorResources.primaryTint(context),
+                          borderRadius:
+                              BorderRadius.circular(Dimensions.radiusMedium)),
                       child: Image.asset(
                         widget.prefixIconImage!,
-                        width: 20,
-                        height: 20,
+                        width: 18,
+                        height: 18,
                       )),
                 )
-              : const SizedBox(),
+              : widget.prefixIcon != null
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: Dimensions.space12),
+                      child: IconTheme(
+                        data: IconThemeData(
+                            color: Theme.of(context).hintColor, size: 20),
+                        child: widget.prefixIcon!,
+                      ),
+                    )
+                  : null,
           suffixIconConstraints: BoxConstraints(
             minWidth: widget.variant
                 ? 5
@@ -161,24 +177,31 @@ class _CustomTextFieldState extends State<CustomTextField> {
               ? GestureDetector(
                   onTap: _toggle,
                   child: Icon(
-                      _obscureText ? Icons.visibility_off : Icons.visibility))
+                      _obscureText
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      size: 20,
+                      color: Theme.of(context).hintColor))
               : const SizedBox.shrink(),
           hintText: widget.hintText ?? '',
-          focusedBorder: OutlineInputBorder(
-              borderSide: BorderSide(
-            color: Theme.of(context).primaryColor,
-          )),
-          filled: widget.fillColor != null,
-          fillColor: widget.fillColor,
+          filled: true,
+          fillColor: widget.fillColor ?? Theme.of(context).highlightColor,
           isDense: true,
           contentPadding: EdgeInsets.symmetric(
-              vertical: 10.0, horizontal: widget.variant ? 0 : 10),
+              vertical: 14.0, horizontal: widget.variant ? 0 : 14),
           alignLabelWithHint: true,
           counterText: '',
-          hintStyle:
-              titilliumRegular.copyWith(color: Theme.of(context).hintColor),
-          errorStyle: const TextStyle(height: 1.5),
-          border: InputBorder.none,
+          hintStyle: titilliumRegular.copyWith(
+              color: Theme.of(context).hintColor.withOpacity(.85)),
+          errorStyle: const TextStyle(height: 1.3),
+          border: _outline(borderColor),
+          enabledBorder: _outline(borderColor),
+          disabledBorder: _outline(borderColor.withOpacity(.6)),
+          focusedBorder:
+              _outline(Theme.of(context).primaryColor, width: 1.5),
+          errorBorder: _outline(Theme.of(context).colorScheme.error),
+          focusedErrorBorder:
+              _outline(Theme.of(context).colorScheme.error, width: 1.5),
         ),
       ),
     );

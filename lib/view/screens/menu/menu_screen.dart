@@ -8,6 +8,8 @@ import 'package:sixvalley_vendor_app/utill/app_constants.dart';
 import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/images.dart';
+import 'package:sixvalley_vendor_app/utill/styles.dart';
+import 'package:sixvalley_vendor_app/view/base/app_loading.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_bottom_sheet.dart';
 import 'package:sixvalley_vendor_app/view/screens/Subcriptionplans/app_token_data.dart';
 import 'package:sixvalley_vendor_app/view/screens/addProduct/add_product_screen.dart';
@@ -582,46 +584,99 @@ class _MenuBottomSheetState extends State<MenuBottomSheet> {
                         // CustomBottomSheet(image: Images.appInfo, title: 'v - ${AppConstants.appVersion}',
                         //     onTap: (){}),
                       ];
-            return Container(
-              decoration: BoxDecoration(
-                color: ColorResources.getHomeBg(context),
-                borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(25),
-                    topRight: Radius.circular(25)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: Icon(
-                      Icons.keyboard_arrow_down_outlined,
-                      color: Theme.of(context).hintColor,
-                      size: Dimensions.iconSizeLarge,
-                    ),
+            final double width = MediaQuery.of(context).size.width;
+            final int columns = width >= 900
+                ? 6
+                : width >= 600
+                    ? 5
+                    : 4;
+            return _sheetFrame(
+              context,
+              child: Consumer<ProfileProvider>(
+                  builder: (context, profileProvider, child) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(Dimensions.space16,
+                      Dimensions.space4, Dimensions.space16, Dimensions.space16),
+                  child: GridView.count(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisCount: columns,
+                    crossAxisSpacing: Dimensions.space8 + 2,
+                    mainAxisSpacing: Dimensions.space8 + 2,
+                    childAspectRatio: 0.86,
+                    children: activateMenu,
                   ),
-                  const SizedBox(height: Dimensions.paddingSizeVeryTiny),
-                  Consumer<ProfileProvider>(
-                      builder: (context, profileProvider, child) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: Dimensions.paddingSizeDefault,
-                          vertical: Dimensions.paddingSizeDefault),
-                      child: GridView.count(
-                        shrinkWrap: true,
-                        crossAxisCount: 4,
-                        crossAxisSpacing: 8,
-                        mainAxisSpacing: 8,
-                        children: activateMenu,
-                      ),
-                    );
-                  }),
-                ],
-              ),
+                );
+              }),
             );
           } else {
-            return CircularProgressIndicator();
+            return _sheetFrame(
+              context,
+              child: const AppLoading(
+                  padding: EdgeInsets.symmetric(vertical: Dimensions.space32)),
+            );
           }
         });
+  }
+
+  Widget _sheetFrame(BuildContext context, {required Widget child}) {
+    return Container(
+      constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.9),
+      decoration: BoxDecoration(
+        color: ColorResources.getHomeBg(context),
+        borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(Dimensions.radiusExtraLarge)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GestureDetector(
+                onTap: () => Navigator.pop(context),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.only(
+                      top: Dimensions.space12, bottom: Dimensions.space8),
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: ColorResources.textSecondary(context)
+                          .withOpacity(.35),
+                      borderRadius:
+                          BorderRadius.circular(Dimensions.radiusPill),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Dimensions.space20,
+                    Dimensions.space4, Dimensions.space8, Dimensions.space8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        getTranslated('menu', context) ?? 'Menu',
+                        style: ubuntuTitle.copyWith(
+                            color: ColorResources.textPrimary(context)),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: Icon(Icons.close_rounded,
+                          color: ColorResources.textSecondary(context)),
+                    ),
+                  ],
+                ),
+              ),
+              child,
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_switch/flutter_switch.dart';
 import 'package:provider/provider.dart';
 import 'package:sixvalley_vendor_app/provider/cart_provider.dart';
@@ -58,40 +59,50 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         decoration: BoxDecoration(boxShadow: [
           BoxShadow(
             color: Provider.of<ThemeProvider>(context, listen: false).darkTheme
-                ? Theme.of(context).primaryColor.withOpacity(0)
-                : Theme.of(context).primaryColor.withOpacity(.10),
+                ? Colors.transparent
+                : Colors.black.withOpacity(.06),
             offset: const Offset(0, 2.0),
-            blurRadius: 4.0,
+            blurRadius: 8.0,
           )
         ]),
         child: AppBar(
-          shadowColor: Theme.of(context).primaryColor.withOpacity(.5),
+          toolbarHeight: Dimensions.appBarHeight,
+          systemOverlayStyle: const SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.light,
+            statusBarBrightness: Brightness.dark,
+          ),
+          shadowColor: Colors.transparent,
           iconTheme: const IconThemeData(color: Colors.white),
           actionsIconTheme: const IconThemeData(color: Colors.white),
-          titleSpacing: 0,
-          leadingWidth: headerLogo != null && !isBackButtonExist ? 110 : null,
+          titleSpacing: isBackButtonExist ? 0 : Dimensions.space16,
+          leadingWidth: headerLogo != null && !isBackButtonExist ? 120 : null,
           title: headerLogo != null
               ? const SizedBox.shrink()
               : Text(title!,
-                  style: titilliumSemiBold.copyWith(
-                      fontSize: Dimensions.fontSizeLarge,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ubuntuTitle.copyWith(
+                      fontSize: Dimensions.fontSizeLarge + 1,
                       color: Colors.white)),
           centerTitle: headerLogo == null,
           leading: isBackButtonExist
               ? IconButton(
-                  icon: const Icon(Icons.arrow_back_ios,
-                      size: Dimensions.iconSizeDefault, color: Colors.white),
+                  splashRadius: 22,
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                      size: Dimensions.iconSizeMedium, color: Colors.white),
                   onPressed: () => onBackPressed != null
                       ? onBackPressed!()
                       : Navigator.pop(context))
               : headerLogo != null
                   ? Padding(
-                      padding: const EdgeInsets.only(left: 12),
+                      padding: const EdgeInsets.only(left: Dimensions.space16),
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: Image.asset(
                           headerLogo!,
-                          height: 36,
+                          height: 34,
                           fit: BoxFit.contain,
                         ),
                       ),
@@ -193,5 +204,6 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   @override
-  Size get preferredSize => const Size(double.maxFinite, 50);
+  Size get preferredSize =>
+      const Size(double.maxFinite, Dimensions.appBarHeight);
 }

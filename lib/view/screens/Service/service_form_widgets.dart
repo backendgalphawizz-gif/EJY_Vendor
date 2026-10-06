@@ -1,15 +1,15 @@
 import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
-import 'package:sixvalley_vendor_app/view/screens/Service/widget.dart';
 
 class ServiceFormGap extends StatelessWidget {
   const ServiceFormGap({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox(height: Dimensions.paddingSizeDefault);
+    return const SizedBox(height: Dimensions.space16);
   }
 }
 
@@ -26,18 +26,24 @@ class ServiceFormLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(
         left: 2,
-        bottom: Dimensions.paddingSizeExtraSmall,
+        bottom: Dimensions.space8,
       ),
       child: Text(
         label,
         style: robotoMedium.copyWith(
-          fontSize: Dimensions.fontSizeDefault,
-          color: const Color(0xFF2A2A2A),
+          fontSize: Dimensions.fontSizeSmall + 1,
+          color: ColorResources.textSecondary(context),
         ),
       ),
     );
   }
 }
+
+OutlineInputBorder _serviceBorder(Color color, {double width = 1}) =>
+    OutlineInputBorder(
+      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+      borderSide: BorderSide(color: color, width: width),
+    );
 
 class ServiceTextField extends StatelessWidget {
   final String label;
@@ -58,65 +64,40 @@ class ServiceTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isMultiline = maxLines > 1;
+    final Color border = ColorResources.border(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ServiceFormLabel(label: label),
-        Container(
-          width: double.infinity,
-          constraints: BoxConstraints(
-            minHeight: isMultiline ? 120 : 52,
+        TextFormField(
+          controller: controller,
+          maxLines: maxLines,
+          minLines: isMultiline ? (maxLines < 4 ? maxLines : 4) : 1,
+          keyboardType: keyboardType,
+          textAlignVertical:
+              isMultiline ? TextAlignVertical.top : TextAlignVertical.center,
+          cursorColor: Theme.of(context).primaryColor,
+          style: robotoRegular.copyWith(
+            fontSize: Dimensions.fontSizeDefault + 1,
+            color: ColorResources.textPrimary(context),
           ),
-          decoration: boxDecoration(
-            radius: 12,
-            bgColor: Colors.white,
-            color: const Color(0xFFE4E8F0),
+          decoration: InputDecoration(
+            hintText: hintText ?? 'Enter $label',
+            hintStyle: robotoRegular.copyWith(
+              fontSize: Dimensions.fontSizeDefault,
+              color: Theme.of(context).hintColor.withOpacity(.85),
+            ),
+            filled: true,
+            fillColor: ColorResources.surface(context),
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14, vertical: 15),
+            border: _serviceBorder(border),
+            enabledBorder: _serviceBorder(border),
+            focusedBorder:
+                _serviceBorder(Theme.of(context).primaryColor, width: 1.5),
           ),
-          child: isMultiline
-              ? Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-                  child: TextFormField(
-                    controller: controller,
-                    maxLines: maxLines,
-                    keyboardType: keyboardType,
-                    textAlignVertical: TextAlignVertical.top,
-                    style: robotoRegular.copyWith(
-                      fontSize: Dimensions.fontSizeDefault,
-                      color: const Color(0xFF1A1A1A),
-                    ),
-                    decoration: InputDecoration(
-                      hintText: hintText ?? 'Enter $label',
-                      hintStyle: robotoRegular.copyWith(
-                        fontSize: Dimensions.fontSizeDefault,
-                        color: const Color(0xFF9AA0A6),
-                      ),
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                )
-              : TextFormField(
-                  controller: controller,
-                  maxLines: maxLines,
-                  keyboardType: keyboardType,
-                  textAlignVertical: TextAlignVertical.center,
-                  style: robotoRegular.copyWith(
-                    fontSize: Dimensions.fontSizeDefault,
-                    color: const Color(0xFF1A1A1A),
-                  ),
-                  decoration: InputDecoration(
-                    hintText: hintText ?? 'Enter $label',
-                    hintStyle: robotoRegular.copyWith(
-                      fontSize: Dimensions.fontSizeDefault,
-                      color: const Color(0xFF9AA0A6),
-                    ),
-                    border: InputBorder.none,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-                  ),
-                ),
         ),
       ],
     );
@@ -151,6 +132,7 @@ class ServiceDropdownField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).primaryColor;
+    final Color textColor = ColorResources.textPrimary(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -158,11 +140,11 @@ class ServiceDropdownField extends StatelessWidget {
         ServiceFormLabel(label: label),
         Container(
           width: double.infinity,
-          height: 52,
-          decoration: boxDecoration(
-            radius: 12,
-            bgColor: Colors.white,
-            color: const Color(0xFFE4E8F0),
+          height: 50,
+          decoration: BoxDecoration(
+            color: ColorResources.surface(context),
+            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+            border: Border.all(color: ColorResources.border(context)),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton2<String>(
@@ -174,7 +156,7 @@ class ServiceDropdownField extends StatelessWidget {
                   hintText ?? 'Select $label',
                   style: robotoRegular.copyWith(
                     fontSize: Dimensions.fontSizeDefault,
-                    color: const Color(0xFF9AA0A6),
+                    color: Theme.of(context).hintColor.withOpacity(.85),
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -187,7 +169,7 @@ class ServiceDropdownField extends StatelessWidget {
                         _displayLabel(item),
                         style: robotoMedium.copyWith(
                           fontSize: Dimensions.fontSizeDefault,
-                          color: const Color(0xFF1A1A1A),
+                          color: textColor,
                         ),
                       ),
                     ),
@@ -204,7 +186,7 @@ class ServiceDropdownField extends StatelessWidget {
                           _displayLabel(item),
                           style: robotoMedium.copyWith(
                             fontSize: Dimensions.fontSizeDefault,
-                            color: const Color(0xFF1A1A1A),
+                            color: textColor,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -217,7 +199,7 @@ class ServiceDropdownField extends StatelessWidget {
                 iconSize: 22,
               ),
               buttonStyleData: const ButtonStyleData(
-                height: 52,
+                height: 50,
                 padding: EdgeInsets.only(right: 10),
                 elevation: 0,
               ),
@@ -228,9 +210,9 @@ class ServiceDropdownField extends StatelessWidget {
               dropdownStyleData: DropdownStyleData(
                 maxHeight: 280,
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE4E8F0)),
+                  color: ColorResources.surface(context),
+                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                  border: Border.all(color: ColorResources.border(context)),
                 ),
                 elevation: 4,
               ),
@@ -263,24 +245,32 @@ class ServiceImageUploadCard extends StatelessWidget {
       children: [
         ServiceFormLabel(label: label),
         Material(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
+          color: ColorResources.surface(context),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+            side: BorderSide(color: ColorResources.border(context)),
+          ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
             child: Container(
               width: double.infinity,
               constraints: const BoxConstraints(minHeight: 72),
-              decoration: boxDecoration(
-                radius: 12,
-                bgColor: Colors.white,
-                color: const Color(0xFFE4E8F0),
-              ),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(
                 children: [
                   Expanded(child: preview),
-                  Icon(Icons.upload_rounded, color: primary, size: 22),
+                  const SizedBox(width: Dimensions.space8),
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: ColorResources.primaryTint(context),
+                      borderRadius:
+                          BorderRadius.circular(Dimensions.radiusMedium),
+                    ),
+                    child: Icon(Icons.cloud_upload_outlined,
+                        color: primary, size: 20),
+                  ),
                 ],
               ),
             ),

@@ -6,6 +6,7 @@ import 'package:sixvalley_vendor_app/provider/profile_provider.dart';
 import 'package:sixvalley_vendor_app/provider/transaction_provider.dart';
 import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
+import 'package:sixvalley_vendor_app/view/base/app_loading.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_app_bar.dart';
 import 'package:sixvalley_vendor_app/view/base/no_data_screen.dart';
 import 'package:sixvalley_vendor_app/view/base/title_row.dart';
@@ -66,29 +67,30 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
   Widget build(BuildContext context) {
     return Scaffold(
       resizeToAvoidBottomInset: false,
+      backgroundColor: ColorResources.getHomeBg(context),
       appBar: CustomAppBar(title: getTranslated('wallet', context)),
       body: RefreshIndicator(
         onRefresh: _refreshWalletData,
-        backgroundColor: Theme.of(context).primaryColor,
+        color: Theme.of(context).primaryColor,
+        backgroundColor: ColorResources.surface(context),
         child: CustomScrollView(
           controller: _scrollController,
+          physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             SliverToBoxAdapter(
-                child: Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: Dimensions.paddingSizeExtraSmall),
+                child: Center(
+              child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
               child: Column(
                 children: [
                   const WithdrawBalanceWidget(),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      InkWell(
-                        child: Text('Add Money History',
-                            style: titilliumRegular.copyWith(
-                                color: Theme.of(context).primaryColor,
-                                fontSize: Dimensions.fontSizeDefault,
-                                decoration: TextDecoration.underline)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.space12),
+                    child: Material(
+                      color: ColorResources.surface(context),
+                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
                         onTap: () {
                           Navigator.push(
                               context,
@@ -96,11 +98,38 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
                                   builder: (context) =>
                                       FundTransactionScreen()));
                         },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: Dimensions.space16, vertical: Dimensions.space12),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                            border: Border.all(color: ColorResources.border(context)),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(Dimensions.space8),
+                                decoration: BoxDecoration(
+                                  color: ColorResources.primaryTint(context),
+                                  borderRadius: BorderRadius.circular(Dimensions.radiusMedium),
+                                ),
+                                child: Icon(Icons.history_rounded,
+                                    size: 18, color: Theme.of(context).primaryColor),
+                              ),
+                              const SizedBox(width: Dimensions.space12),
+                              Expanded(
+                                child: Text('Add Money History',
+                                    style: robotoMedium.copyWith(
+                                        color: ColorResources.textPrimary(context),
+                                        fontSize: Dimensions.fontSizeDefault)),
+                              ),
+                              Icon(Icons.chevron_right_rounded,
+                                  color: ColorResources.textSecondary(context)),
+                            ],
+                          ),
+                        ),
                       ),
-                    ],
-                  ),
-                  SizedBox(
-                    height: 5,
+                    ),
                   ),
                   Consumer<ProfileProvider>(builder: (context, seller, child) {
                     return Column(
@@ -234,12 +263,8 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
                         transactionProvider.transactionList == null;
 
                     if (isLoading) {
-                      return Center(
-                        child: CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Theme.of(context).primaryColor,
-                          ),
-                        ),
+                      return const AppLoading(
+                        padding: EdgeInsets.symmetric(vertical: Dimensions.space32),
                       );
                     }
 
@@ -249,11 +274,15 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
                       );
                     }
 
-                    return const NoDataScreen();
+                    return const NoDataScreen(
+                      message: 'No withdraw history yet',
+                      icon: Icons.receipt_long_outlined,
+                    );
                   }),
+                  const SizedBox(height: Dimensions.space24),
                 ],
               ),
-            ))
+            )))
           ],
         ),
       ),

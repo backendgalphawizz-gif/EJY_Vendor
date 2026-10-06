@@ -1,11 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as path;
 import 'package:flutter/material.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sixvalley_vendor_app/helper/image_picker_helper.dart';
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
@@ -14,11 +12,10 @@ import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_app_bar.dart';
+import 'package:sixvalley_vendor_app/view/base/custom_button.dart';
 import 'package:sixvalley_vendor_app/view/screens/Service/ServiceCategoryModel.dart';
 import 'package:sixvalley_vendor_app/view/screens/Service/manage_Service.dart';
 import 'package:sixvalley_vendor_app/view/screens/Service/service_form_widgets.dart';
-import 'package:sixvalley_vendor_app/view/screens/Service/utility_widget.dart';
-import 'package:sixvalley_vendor_app/view/screens/Service/widget.dart';
 import 'package:sixvalley_vendor_app/view/screens/Subcriptionplans/utility_hlepar.dart';
 import 'package:http/http.dart' as http;
 
@@ -57,10 +54,12 @@ class _AddServicesState extends State<AddServices> {
 
   XFile? thumnailImage;
   bool isLoading = false;
+  late Future<List<ServiceCategoryModel>?> _categoryFuture;
   @override
   void initState() {
     super.initState();
     tax.text = '0';
+    _categoryFuture = getServiceCategory();
   }
 
   @override
@@ -91,8 +90,14 @@ class _AddServicesState extends State<AddServices> {
         child: SingleChildScrollView(
           padding: EdgeInsets.symmetric(
             horizontal: screenWidthPadding(context),
+            vertical: Dimensions.space8,
           ),
-          child: secondSign(context),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: secondSign(context),
+            ),
+          ),
         ),
       ),
     );
@@ -192,11 +197,10 @@ class _AddServicesState extends State<AddServices> {
               horizontal: Dimensions.paddingSizeExtraSmall,
             ),
             child: isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : SizedBox(
-                    height: 50,
-                    width: double.infinity,
-                    child: InkWell(
+                ? CustomButton(btnTxt: '', isLoading: true, onTap: () {})
+                : CustomButton(
+                      btnTxt: 'Submit',
+                      icon: Icons.check_rounded,
                       onTap: () async {
                         if (serviceName.text != '' &&
                             serviceDescription.text != '' &&
@@ -235,20 +239,31 @@ class _AddServicesState extends State<AddServices> {
                           UtilityHlepar.getToast('Please enter all the value');
                         }
                       },
-                      child: UtilityWidget.lodingButton(
-                        buttonLogin: buttonLogin,
-                        btntext: 'Submit',
-                      ),
+                    ),
+          ),
+          const SizedBox(height: Dimensions.space12),
+          Container(
+            padding: const EdgeInsets.all(Dimensions.space12),
+            decoration: BoxDecoration(
+              color: ColorResources.primaryTint(context),
+              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline_rounded,
+                    size: 18, color: Theme.of(context).primaryColor),
+                const SizedBox(width: Dimensions.space8),
+                Expanded(
+                  child: Text(
+                    'Note: Please add time availability to start booking on your service',
+                    style: robotoRegular.copyWith(
+                      color: ColorResources.textPrimary(context),
+                      fontSize: Dimensions.fontSizeSmall,
                     ),
                   ),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
-          Text(
-            'Note: Please add time availability to start booking on your service',
-            textAlign: TextAlign.center,
-            style: robotoRegular.copyWith(
-              color: Theme.of(context).primaryColor,
-              fontSize: Dimensions.fontSizeSmall,
+                ),
+              ],
             ),
           ),
           const SizedBox(height: Dimensions.paddingSizeDefault),
@@ -259,7 +274,7 @@ class _AddServicesState extends State<AddServices> {
 
   Widget _buildCategoryDropdown() {
     return FutureBuilder<List<ServiceCategoryModel>?>(
-      future: getServiceCategory(),
+      future: _categoryFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return Column(
@@ -269,13 +284,9 @@ class _AddServicesState extends State<AddServices> {
                 label: 'Select Category',
               ),
               Container(
-                height: 52,
+                height: 50,
                 alignment: Alignment.center,
-                decoration: boxDecoration(
-                  radius: 12,
-                  bgColor: Colors.white,
-                  color: const Color(0xFFE4E8F0),
-                ),
+                decoration: _placeholderDecoration(context),
                 child: SizedBox(
                   width: 22,
                   height: 22,
@@ -297,14 +308,11 @@ class _AddServicesState extends State<AddServices> {
                 label: 'Select Category',
               ),
               Container(
-                height: 52,
+                height: 50,
                 alignment: Alignment.center,
-                decoration: boxDecoration(
-                  radius: 12,
-                  bgColor: Colors.white,
-                  color: const Color(0xFFE4E8F0),
-                ),
-                child: const Icon(Icons.error_outline, color: Colors.red),
+                decoration: _placeholderDecoration(context),
+                child: const Icon(Icons.error_outline,
+                    color: ColorResources.danger),
               ),
             ],
           );
@@ -327,6 +335,14 @@ class _AddServicesState extends State<AddServices> {
           },
         );
       },
+    );
+  }
+
+  BoxDecoration _placeholderDecoration(BuildContext context) {
+    return BoxDecoration(
+      color: ColorResources.surface(context),
+      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+      border: Border.all(color: ColorResources.border(context)),
     );
   }
 
@@ -473,7 +489,7 @@ class _AddServicesState extends State<AddServices> {
         getTranslated('upload_thumbnail', context) ?? 'Tap to upload thumbnail',
         style: robotoRegular.copyWith(
           fontSize: Dimensions.fontSizeSmall,
-          color: const Color(0xFF6B7280),
+          color: ColorResources.textSecondary(context),
         ),
       );
     }
@@ -494,7 +510,7 @@ class _AddServicesState extends State<AddServices> {
         getTranslated('upload_image', context) ?? 'Tap to upload service images',
         style: robotoRegular.copyWith(
           fontSize: Dimensions.fontSizeSmall,
-          color: const Color(0xFF6B7280),
+          color: ColorResources.textSecondary(context),
         ),
       );
     }
@@ -522,19 +538,7 @@ class _AddServicesState extends State<AddServices> {
     );
   }
 
-  Future<bool> _ensureMediaAccess() async {
-    if (!Platform.isAndroid) return true;
-    final android = await DeviceInfoPlugin().androidInfo;
-    if (android.version.sdkInt >= 33) return true;
-    final status = await Permission.storage.request();
-    return status.isGranted;
-  }
-
   Future<void> _pickThumbnail() async {
-    if (!await _ensureMediaAccess()) {
-      UtilityHlepar.getToast('Storage permission is required');
-      return;
-    }
     final picked = await ImagePickerHelper.pickImageWithSourceSheet(
       context,
       imageQuality: 50,
@@ -547,16 +551,12 @@ class _AddServicesState extends State<AddServices> {
   }
 
   Future<void> _pickServiceImages() async {
-    if (!await _ensureMediaAccess()) {
-      UtilityHlepar.getToast('Storage permission is required');
-      return;
-    }
-
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      backgroundColor: Theme.of(context).cardColor,
+      backgroundColor: ColorResources.surface(context),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+        borderRadius: BorderRadius.vertical(
+            top: Radius.circular(Dimensions.radiusExtraLarge)),
       ),
       builder: (sheetContext) {
         return SafeArea(
@@ -585,8 +585,7 @@ class _AddServicesState extends State<AddServices> {
 
     try {
       if (source == ImageSource.camera) {
-        final image = await ImagePicker().pickImage(
-          source: ImageSource.camera,
+        final image = await ImagePickerHelper.pickFromCamera(
           imageQuality: 50,
           maxWidth: 1200,
           maxHeight: 1200,
@@ -598,10 +597,9 @@ class _AddServicesState extends State<AddServices> {
           });
         }
       } else {
-        final images = await ImagePicker().pickMultiImage(
+        // System photo picker — no READ_MEDIA_* permission.
+        final images = await ImagePickerHelper.pickMultipleFromGallery(
           imageQuality: 50,
-          maxWidth: 1200,
-          maxHeight: 1200,
         );
         if (images.isNotEmpty) {
           setState(() {

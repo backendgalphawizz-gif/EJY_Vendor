@@ -42,10 +42,18 @@ class BankEditingScreenState extends State<BankEditingScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   void _showValidationError(String translationKey) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(getTranslated(translationKey, context)!),
-      backgroundColor: ColorResources.red,
-    ));
+    showCustomSnackBar(getTranslated(translationKey, context)!, context);
+  }
+
+  Widget _label(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Dimensions.space8),
+      child: Text(text,
+          style: robotoMedium.copyWith(
+            fontSize: Dimensions.fontSizeSmall + 1,
+            color: ColorResources.textSecondary(context),
+          )),
+    );
   }
 
   _updateUserAccount() async {
@@ -62,8 +70,7 @@ class BankEditingScreenState extends State<BankEditingScreen> {
         && (bankInfo?.accountNo ?? '') == _accountController!.text
         && (bankInfo?.ifsc ?? '').toUpperCase() == ifsc
     ) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(getTranslated('change_something', context)!),
-          backgroundColor: ColorResources.red));
+      showCustomSnackBar(getTranslated('change_something', context)!, context);
     }else if (bankName.isEmpty) {
       _showValidationError('enter_bank_name');
     }else if (branchName.isEmpty) {
@@ -145,20 +152,18 @@ class BankEditingScreenState extends State<BankEditingScreen> {
     return Scaffold(
       key: _scaffoldKey,
       appBar: CustomAppBar(title: getTranslated('bank_info', context),),
-      body: Padding(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
         child: Consumer<AuthProvider>(
           builder: (context, authProvider, child) => Form(
             key: _formKeyLogin,
             child: ListView(
+              padding: const EdgeInsets.all(Dimensions.space20),
               physics: const BouncingScrollPhysics(),
               children: [
 
-                Text(getTranslated('holder_name', context)!,
-                    style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault,
-                      color: ColorResources.getHintColor(context),)),
-
-                const SizedBox(height: Dimensions.paddingSizeSmall),
+                _label(getTranslated('holder_name', context)!),
                 CustomTextField(
                   border: true,
                   hintText: 'Ex: mr.john',
@@ -168,13 +173,9 @@ class BankEditingScreenState extends State<BankEditingScreen> {
                   textInputAction: TextInputAction.next,
                   textInputType: TextInputType.text,
                 ),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
+                const SizedBox(height: Dimensions.space16),
 
-                Text(getTranslated('bank_name', context)!,
-                    style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault,
-                      color: ColorResources.getHintColor(context),)),
-
-                const SizedBox(height: Dimensions.paddingSizeSmall),
+                _label(getTranslated('bank_name', context)!),
                 CustomTextField(
                   border: true,
                   hintText: getTranslated('bank_name_hint', context),
@@ -184,12 +185,8 @@ class BankEditingScreenState extends State<BankEditingScreen> {
                   textInputType: TextInputType.text,
                   textInputAction: TextInputAction.next,
                 ),
-                const SizedBox(height: Dimensions.paddingSizeLarge),
-                Text(
-                    getTranslated('branch_name', context)!,
-                    style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: ColorResources.getHintColor(context),)),
-
-                const SizedBox(height: Dimensions.paddingSizeSmall),
+                const SizedBox(height: Dimensions.space16),
+                _label(getTranslated('branch_name', context)!),
                 CustomTextField(
                   border: true,
                   hintText: getTranslated('branch_name_hint', context),
@@ -199,14 +196,9 @@ class BankEditingScreenState extends State<BankEditingScreen> {
                   textInputType: TextInputType.text,
                   textInputAction: TextInputAction.next,
                 ),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
+                const SizedBox(height: Dimensions.space16),
 
-
-                Text(getTranslated('account_no', context)!,
-                    style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault,
-                      color: ColorResources.getHintColor(context),)),
-
-                const SizedBox(height: Dimensions.paddingSizeSmall),
+                _label(getTranslated('account_no', context)!),
                 CustomTextField(
                   border: true,
                   hintText:  getTranslated('account_no_hint', context),
@@ -218,13 +210,9 @@ class BankEditingScreenState extends State<BankEditingScreen> {
                   digitsOnly: true,
                   maxSize: BankValidationHelper.maxAccountLength,
                 ),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
+                const SizedBox(height: Dimensions.space16),
 
-                Text(getTranslated('ifsc_code', context)!,
-                    style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeDefault,
-                      color: ColorResources.getHintColor(context),)),
-
-                const SizedBox(height: Dimensions.paddingSizeSmall),
+                _label(getTranslated('ifsc_code', context)!),
                 CustomTextField(
                   border: true,
                   hintText: getTranslated('ifsc_code_hint', context),
@@ -246,18 +234,20 @@ class BankEditingScreenState extends State<BankEditingScreen> {
                 ),
 
                 // for save button
-                const SizedBox(height: Dimensions.paddingSizeButton),
+                const SizedBox(height: Dimensions.space32),
                 Container(
                   margin: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
                   child: !Provider.of<BankInfoProvider>(context).isLoading ?
                   CustomButton(onTap: _updateUserAccount,
+                      icon: Icons.check_rounded,
                       btnTxt: getTranslated('save', context)) :
-                  Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor))),
+                  CustomButton(btnTxt: '', isLoading: true, onTap: () {}),
                 ),
 
               ],
             ),
           ),
+        ),
         ),
       ),
     );

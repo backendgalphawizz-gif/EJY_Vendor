@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
 import 'package:sixvalley_vendor_app/provider/auth_provider.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/images.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
@@ -40,32 +41,24 @@ class ResetPasswordWidgetState extends State<ResetPasswordWidget> {
     String confirmPassword = _confirmPasswordController!.text.trim();
 
     if (password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(getTranslated('PASSWORD_MUST_BE_REQUIRED', context)!),
-        backgroundColor: Colors.red,
-      ));
+      showCustomSnackBar(
+          getTranslated('PASSWORD_MUST_BE_REQUIRED', context)!, context);
     } else if (confirmPassword.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content:
-            Text(getTranslated('CONFIRM_PASSWORD_MUST_BE_REQUIRED', context)!),
-        backgroundColor: Colors.red,
-      ));
+      showCustomSnackBar(
+          getTranslated('CONFIRM_PASSWORD_MUST_BE_REQUIRED', context)!,
+          context);
     } else if (password != confirmPassword) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(getTranslated('PASSWORD_DID_NOT_MATCH', context)!),
-        backgroundColor: Colors.red,
-      ));
+      showCustomSnackBar(
+          getTranslated('PASSWORD_DID_NOT_MATCH', context)!, context);
     } else {
       Provider.of<AuthProvider>(context, listen: false)
           .resetPassword(
               widget.mobileNumber, widget.otp, password, confirmPassword)
           .then((value) {
         if (value.isSuccess) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content:
-                Text(getTranslated('password_reset_successfully', context)!),
-            backgroundColor: Colors.green,
-          ));
+          showCustomSnackBar(
+              getTranslated('password_reset_successfully', context)!, context,
+              isError: false);
           Navigator.pushAndRemoveUntil(
               context,
               MaterialPageRoute(builder: (_) => const AuthScreen()),
@@ -81,29 +74,55 @@ class ResetPasswordWidgetState extends State<ResetPasswordWidget> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Form(
+      body: SafeArea(
+        child: Form(
         key: _formKeyReset,
-        child: ListView(
-          padding:
-              const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
+        child: Center(
+          child: ConstrainedBox(
+            constraints:
+                const BoxConstraints(maxWidth: Dimensions.maxContentWidth),
+            child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: Dimensions.space24),
           children: [
-            Padding(
-              padding: const EdgeInsets.all(50),
-              child:
-                  Image.asset(Images.logoWithAppName, height: 150, width: 200),
+            Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: Dimensions.space24,
+                    vertical: Dimensions.space16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius:
+                      BorderRadius.circular(Dimensions.radiusExtraLarge),
+                  boxShadow: ThemeShadow.raised(context),
+                ),
+                child: Image.asset(Images.logoWithAppName,
+                    height: 96, width: 160, fit: BoxFit.contain),
+              ),
             ),
-
+            const SizedBox(height: Dimensions.space32),
             Padding(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: Dimensions.space20),
               child: Text(getTranslated('password_reset', context)!,
-                  style: robotoBold),
+                  style: ubuntuHeading.copyWith(
+                      color: ColorResources.textPrimary(context))),
+            ),
+            const SizedBox(height: Dimensions.space8),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  Dimensions.space20, 0, Dimensions.space20, Dimensions.space24),
+              child: Text(
+                  getTranslated('new_password', context) ?? 'New password',
+                  style: ubuntuBody.copyWith(
+                      color: ColorResources.textSecondary(context))),
             ),
             // for new password
             Container(
                 margin: const EdgeInsets.only(
-                    left: Dimensions.paddingSizeLarge,
-                    right: Dimensions.paddingSizeLarge,
-                    bottom: Dimensions.paddingSizeSmall),
+                    left: Dimensions.space20,
+                    right: Dimensions.space20,
+                    bottom: Dimensions.space16),
                 child: CustomPasswordTextField(
                   hintTxt: getTranslated('new_password', context),
                   focusNode: _newPasswordNode,
@@ -114,9 +133,9 @@ class ResetPasswordWidgetState extends State<ResetPasswordWidget> {
             // for confirm Password
             Container(
                 margin: const EdgeInsets.only(
-                    left: Dimensions.paddingSizeLarge,
-                    right: Dimensions.paddingSizeLarge,
-                    bottom: Dimensions.paddingSizeLarge),
+                    left: Dimensions.space20,
+                    right: Dimensions.space20,
+                    bottom: Dimensions.space16),
                 child: CustomPasswordTextField(
                   hintTxt: getTranslated('confirm_password', context),
                   textInputAction: TextInputAction.done,
@@ -126,21 +145,19 @@ class ResetPasswordWidgetState extends State<ResetPasswordWidget> {
 
             Container(
               margin: const EdgeInsets.only(
-                  left: 20, right: 20, bottom: 20, top: 30),
+                  left: 20, right: 20, bottom: 20, top: 16),
               child: Provider.of<AuthProvider>(context).isLoading
-                  ? Center(
-                      child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          Theme.of(context).primaryColor,
-                        ),
-                      ),
-                    )
+                  ? CustomButton(btnTxt: '', isLoading: true, onTap: () {})
                   : CustomButton(
                       onTap: resetPassword,
+                      icon: Icons.lock_reset_rounded,
                       btnTxt: getTranslated('reset_password', context)),
             ),
           ],
         ),
+          ),
+        ),
+      ),
       ),
     );
   }

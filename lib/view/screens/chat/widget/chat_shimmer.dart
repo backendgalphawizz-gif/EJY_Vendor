@@ -16,8 +16,8 @@ class ChatShimmer extends StatelessWidget {
 
         bool isMe = index%2 == 0;
         return Shimmer.fromColors(
-          baseColor: isMe ? Colors.grey[300]! : ColorResources.imageBg,
-          highlightColor: isMe ? Colors.grey[100]! : ColorResources.imageBg.withOpacity(0.9),
+          baseColor: isMe ? ColorResources.shimmerBase(context) : ColorResources.imageBg,
+          highlightColor: isMe ? ColorResources.shimmerHighlight(context) : ColorResources.imageBg.withOpacity(0.9),
           enabled: Provider.of<ChatProvider>(context).chatList == null,
           child: Row(
             mainAxisAlignment: isMe ? MainAxisAlignment.end : MainAxisAlignment.start,

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
 import 'package:sixvalley_vendor_app/provider/auth_provider.dart';
 import 'package:sixvalley_vendor_app/provider/splash_provider.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/images.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
@@ -46,30 +47,44 @@ class _ForgetPasswordScreenState extends State<ForgetPasswordScreen> {
       appBar: CustomAppBar(isBackButtonExist: true,title: getTranslated('forget_password', context),),
 
 
-      body: Padding(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-        child: SingleChildScrollView(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(Dimensions.space24,
+            Dimensions.space32, Dimensions.space24, Dimensions.space24),
+        child: Center(
+          child: ConstrainedBox(
+            constraints:
+                const BoxConstraints(maxWidth: Dimensions.maxContentWidth),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const SizedBox(height: 95),
+              const SizedBox(height: Dimensions.space24),
 
-              Image.asset(Images.forgetPasswordIcon, height: 100, width: 100),
-
-              Padding(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                child: Text('${getTranslated('forget_password', context)}?', style: robotoMedium),
+              Container(
+                width: 112,
+                height: 112,
+                padding: const EdgeInsets.all(Dimensions.space24),
+                decoration: BoxDecoration(
+                  color: ColorResources.primaryTint(context),
+                  shape: BoxShape.circle,
+                ),
+                child: Image.asset(Images.forgetPasswordIcon),
               ),
+              const SizedBox(height: Dimensions.space20),
 
+              Text('${getTranslated('forget_password', context)}?',
+                  textAlign: TextAlign.center,
+                  style: ubuntuHeading.copyWith(
+                      color: ColorResources.textPrimary(context))),
+              const SizedBox(height: Dimensions.space8),
 
-              Provider.of<SplashProvider>(context,listen: false).configModel!.forgetPasswordVerification == "phone"?
-              Text(getTranslated('enter_phone_number_for_password_reset', context)!,
-                  style: titilliumRegular.copyWith(color: Theme.of(context).hintColor,
-                      fontSize: Dimensions.fontSizeExtraSmall)):
-              Text(getTranslated('enter_email_for_password_reset', context)!,
-                  style: titilliumRegular.copyWith(color: Theme.of(context).hintColor,
-                      fontSize: Dimensions.fontSizeDefault)),
-              const SizedBox(height: Dimensions.paddingSizeExtraLarge),
+              Text(
+                  Provider.of<SplashProvider>(context,listen: false).configModel!.forgetPasswordVerification == "phone"
+                      ? getTranslated('enter_phone_number_for_password_reset', context)!
+                      : getTranslated('enter_email_for_password_reset', context)!,
+                  textAlign: TextAlign.center,
+                  style: ubuntuBody.copyWith(
+                      color: ColorResources.textSecondary(context))),
+              const SizedBox(height: Dimensions.space32),
 
 
               Provider.of<SplashProvider>(context,listen: false).configModel!.forgetPasswordVerification == "phone"?
@@ -106,13 +121,13 @@ class _ForgetPasswordScreenState extends State<ForgetPasswordScreen> {
                 textInputAction: TextInputAction.done,
                 textInputType: TextInputType.emailAddress,
               ),
-              const SizedBox(height: Dimensions.paddingSizeExtraLarge),
+              const SizedBox(height: Dimensions.space24),
 
               Consumer<AuthProvider>(
                 builder: (context, authProvider,_) {
                   return !authProvider.isLoading ?
                   CustomButton(
-                    borderRadius: 10,
+                    icon: Icons.send_rounded,
                     btnTxt: Provider.of<SplashProvider>(context,listen: false).configModel!.forgetPasswordVerification == "phone"?
                     getTranslated('send_otp', context):getTranslated('send_email', context),
                     onTap: () {
@@ -189,11 +204,11 @@ class _ForgetPasswordScreenState extends State<ForgetPasswordScreen> {
 
                     },
                   ) :
-                  Center(child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor)));
+                  CustomButton(btnTxt: '', isLoading: true, onTap: () {});
                 }
               ),
             ],
+          ),
           ),
         ),
       ),

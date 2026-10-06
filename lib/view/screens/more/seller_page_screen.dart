@@ -6,8 +6,13 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sixvalley_vendor_app/data/model/response/seller_page_model.dart';
 import 'package:sixvalley_vendor_app/utill/app_constants.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
+import 'package:sixvalley_vendor_app/utill/styles.dart';
+import 'package:sixvalley_vendor_app/view/base/app_error_state.dart';
+import 'package:sixvalley_vendor_app/view/base/app_loading.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_app_bar.dart';
+import 'package:sixvalley_vendor_app/view/base/no_data_screen.dart';
 
 class SellerPageScreen extends StatefulWidget {
   final String pageUri;
@@ -82,49 +87,62 @@ class _SellerPageScreenState extends State<SellerPageScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ColorResources.getHomeBg(context),
       body: Column(
         children: [
           CustomAppBar(title: _displayTitle),
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? const AppLoading()
                 : _error != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(
-                              Dimensions.paddingSizeDefault),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(_error!,
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context).textTheme.bodyMedium),
-                              const SizedBox(
-                                  height: Dimensions.paddingSizeDefault),
-                              ElevatedButton(
-                                onPressed: _loadPage,
-                                child: const Text('Retry'),
-                              ),
-                            ],
-                          ),
-                        ),
+                    ? AppErrorState(
+                        title: _error!,
+                        retryText: 'Retry',
+                        onRetry: _loadPage,
                       )
-                    : SingleChildScrollView(
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Dimensions.paddingSizeSmall,
-                            vertical: Dimensions.paddingSizeDefault,
-                          ),
-                          child: (_page?.content?.trim().isNotEmpty ?? false)
-                              ? Html(data: _page!.content)
-                              : Text(
-                                  'No content available.',
-                                  style:
-                                      Theme.of(context).textTheme.bodyMedium,
+                    : (_page?.content?.trim().isNotEmpty ?? false)
+                        ? SingleChildScrollView(
+                            physics: const BouncingScrollPhysics(),
+                            padding:
+                                const EdgeInsets.all(Dimensions.space16),
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxWidth: 720),
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(
+                                      Dimensions.space16),
+                                  decoration: BoxDecoration(
+                                    color: ColorResources.surface(context),
+                                    borderRadius: BorderRadius.circular(
+                                        Dimensions.radiusLarge),
+                                    border: Border.all(
+                                        color: ColorResources.border(context)),
+                                    boxShadow: ThemeShadow.card(context),
+                                  ),
+                                  child: Html(
+                                    data: _page!.content,
+                                    style: {
+                                      'body': Style(
+                                        margin: Margins.zero,
+                                        padding: HtmlPaddings.zero,
+                                        fontSize: FontSize(
+                                            Dimensions.fontSizeDefault),
+                                        lineHeight: const LineHeight(1.6),
+                                        color:
+                                            ColorResources.textPrimary(context),
+                                      ),
+                                    },
+                                  ),
                                 ),
-                        ),
-                      ),
+                              ),
+                            ),
+                          )
+                        : const NoDataScreen(
+                            message: 'No content available.',
+                            icon: Icons.article_outlined,
+                          ),
           ),
         ],
       ),

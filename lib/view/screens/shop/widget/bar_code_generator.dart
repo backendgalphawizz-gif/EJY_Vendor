@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:ui';
 import 'package:barcode_widget/barcode_widget.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_downloader/flutter_downloader.dart';
@@ -133,7 +134,11 @@ class _BarCodeGenerateScreenState extends State<BarCodeGenerateScreen> {
                         child: CustomButton(
                             btnTxt: getTranslated('download', context),
                             onTap: () async {
-                              final status = await Permission.storage.request();
+                              final android =
+                                  await DeviceInfoPlugin().androidInfo;
+                              final status = android.version.sdkInt < 33
+                                  ? await Permission.storage.request()
+                                  : PermissionStatus.granted;
                               if (status.isGranted) {
                                 Directory directory =
                                     Directory('/storage/emulated/0/Download');

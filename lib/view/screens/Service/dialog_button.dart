@@ -30,12 +30,12 @@ class DialogButton extends StatelessWidget {
     Key? key,
     required this.child,
     this.width,
-    this.height = 40.0,
+    this.height = 44.0,
     this.color,
     this.highlightColor,
     this.splashColor,
     this.gradient,
-    this.radius = const BorderRadius.all(Radius.circular(6)),
+    this.radius = const BorderRadius.all(Radius.circular(12)),
     this.border = const Border.fromBorderSide(
       BorderSide(
         color: const Color(0x00000000),
@@ -65,7 +65,7 @@ class DialogButton extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: radius,
-          highlightColor: highlightColor ?? Theme.of(context).highlightColor,
+          highlightColor: highlightColor ?? Colors.white.withOpacity(.08),
           splashColor: splashColor ?? Theme.of(context).splashColor,
           onTap: onPressed,
           child: Padding(

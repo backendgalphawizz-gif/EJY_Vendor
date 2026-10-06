@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
 import 'package:sixvalley_vendor_app/provider/auth_provider.dart';
-import 'package:sixvalley_vendor_app/provider/splash_provider.dart';
 import 'package:sixvalley_vendor_app/utill/app_constants.dart';
 import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
@@ -61,6 +60,49 @@ class SignInWidgetState extends State<SignInWidget> {
     });
   }
 
+  Widget _methodTab({
+    required String label,
+    required IconData icon,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    final Color activeColor = Theme.of(context).primaryColor;
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? ColorResources.surface(context) : Colors.transparent,
+            borderRadius: BorderRadius.circular(Dimensions.radiusMedium + 2),
+            boxShadow: selected ? ThemeShadow.card(context) : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon,
+                  size: 18,
+                  color: selected
+                      ? activeColor
+                      : ColorResources.textSecondary(context)),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: robotoMedium.copyWith(
+                  color: selected
+                      ? activeColor
+                      : ColorResources.textSecondary(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     Provider.of<AuthProvider>(context, listen: false).isActiveRememberMe;
@@ -71,23 +113,32 @@ class SignInWidgetState extends State<SignInWidget> {
         child: SingleChildScrollView(
           child: Column(
             children: [
-              RadioListTile<String>(
-                contentPadding:
-                    const EdgeInsets.symmetric(vertical: 0, horizontal: 10),
-                title: const Text('Login with mobile number and password'),
-                value: 'password',
-                groupValue: _loginMethod,
-                onChanged: (value) => _switchLoginMethod(value!, authProvider),
+              Container(
+                margin: const EdgeInsets.symmetric(
+                    horizontal: Dimensions.paddingSizeLarge),
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: ColorResources.surfaceVariant(context),
+                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                ),
+                child: Row(
+                  children: [
+                    _methodTab(
+                      label: 'Password',
+                      icon: Icons.lock_outline_rounded,
+                      selected: _loginMethod == 'password',
+                      onTap: () => _switchLoginMethod('password', authProvider),
+                    ),
+                    _methodTab(
+                      label: 'OTP',
+                      icon: Icons.sms_outlined,
+                      selected: _loginMethod == 'otp',
+                      onTap: () => _switchLoginMethod('otp', authProvider),
+                    ),
+                  ],
+                ),
               ),
-              RadioListTile<String>(
-                contentPadding:
-                    const EdgeInsets.symmetric(vertical: 0, horizontal: 10),
-                title: const Text('Login with OTP'),
-                value: 'otp',
-                groupValue: _loginMethod,
-                onChanged: (value) => _switchLoginMethod(value!, authProvider),
-              ),
-              const SizedBox(height: 20),
+              const SizedBox(height: Dimensions.space20),
               Container(
                   margin: const EdgeInsets.only(
                       left: Dimensions.paddingSizeLarge,
@@ -104,9 +155,31 @@ class SignInWidgetState extends State<SignInWidget> {
                     maxSize: 10,
                     controller: _mobileController,
                   )),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
+              const SizedBox(height: Dimensions.space4),
               _loginMethod != 'password'
-                  ? const SizedBox(height: 30)
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                          Dimensions.paddingSizeLarge,
+                          0,
+                          Dimensions.paddingSizeLarge,
+                          Dimensions.space8),
+                      child: Row(
+                        children: [
+                          Icon(Icons.info_outline_rounded,
+                              size: 16,
+                              color: ColorResources.textSecondary(context)),
+                          const SizedBox(width: Dimensions.space8),
+                          Expanded(
+                            child: Text(
+                              'We will send a one-time password to this number.',
+                              style: ubuntuCaption.copyWith(
+                                  color:
+                                      ColorResources.textSecondary(context)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
                   : Container(
                       margin: const EdgeInsets.only(
                           left: Dimensions.paddingSizeLarge,
@@ -124,74 +197,94 @@ class SignInWidgetState extends State<SignInWidget> {
               if (_loginMethod == 'password')
                 Container(
                   margin: const EdgeInsets.only(
-                      left: 24, right: Dimensions.paddingSizeLarge),
-                  child: InkWell(
-                    onTap: () => authProvider.toggleRememberMe(),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: Dimensions.iconSizeDefault,
-                          height: Dimensions.iconSizeDefault,
-                          decoration: BoxDecoration(
-                              color: authProvider.isActiveRememberMe
-                                  ? Theme.of(context).primaryColor
-                                  : Theme.of(context).cardColor,
-                              border: Border.all(
-                                  color: authProvider.isActiveRememberMe
-                                      ? Theme.of(context).primaryColor
-                                      : Theme.of(context)
-                                          .hintColor
-                                          .withOpacity(.5)),
-                              borderRadius: BorderRadius.circular(3)),
-                          child: authProvider.isActiveRememberMe
-                              ? const Icon(Icons.done,
-                                  color: ColorResources.white,
-                                  size: Dimensions.iconSizeSmall)
-                              : const SizedBox.shrink(),
+                      left: Dimensions.paddingSizeLarge,
+                      right: Dimensions.paddingSizeLarge),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: InkWell(
+                          onTap: () => authProvider.toggleRememberMe(),
+                          borderRadius:
+                              BorderRadius.circular(Dimensions.radiusMedium),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                vertical: Dimensions.space8),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 150),
+                                  width: 20,
+                                  height: 20,
+                                  decoration: BoxDecoration(
+                                      color: authProvider.isActiveRememberMe
+                                          ? Theme.of(context).primaryColor
+                                          : Colors.transparent,
+                                      border: Border.all(
+                                          width: 1.5,
+                                          color: authProvider.isActiveRememberMe
+                                              ? Theme.of(context).primaryColor
+                                              : Theme.of(context)
+                                                  .hintColor
+                                                  .withOpacity(.7)),
+                                      borderRadius: BorderRadius.circular(5)),
+                                  child: authProvider.isActiveRememberMe
+                                      ? const Icon(Icons.check_rounded,
+                                          color: ColorResources.white,
+                                          size: Dimensions.iconSizeSmall)
+                                      : const SizedBox.shrink(),
+                                ),
+                                const SizedBox(width: Dimensions.space8),
+                                Flexible(
+                                  child: Text(
+                                    getTranslated('remember_me', context)!,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: robotoRegular.copyWith(
+                                        fontSize: Dimensions.fontSizeDefault,
+                                        color: ColorResources.textSecondary(
+                                            context)),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        const SizedBox(width: Dimensions.paddingSizeSmall),
-                        Text(
-                          getTranslated('remember_me', context)!,
-                          style: Theme.of(context)
-                              .textTheme
-                              .displayMedium!
-                              .copyWith(
-                                  fontSize: Dimensions.fontSizeDefault,
-                                  color: ColorResources.getHintColor(context)),
-                        ),
-                        const Spacer(),
-                        InkWell(
-                          onTap: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) =>
-                                      const ForgetPasswordScreen())),
-                          child: Text(
-                              getTranslated('forget_password', context)!,
-                              style: robotoRegular.copyWith(
-                                  color: Theme.of(context).primaryColor,
-                                  decoration: TextDecoration.underline)),
-                        ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: Dimensions.space8),
+                      TextButton(
+                        onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) =>
+                                    const ForgetPasswordScreen())),
+                        style: TextButton.styleFrom(
+                            minimumSize: const Size(0, 36),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: Dimensions.space8)),
+                        child: Text(
+                            getTranslated('forget_password', context)!,
+                            style: robotoMedium.copyWith(
+                                color: Theme.of(context).primaryColor)),
+                      ),
+                    ],
                   ),
                 ),
-              const SizedBox(height: Dimensions.paddingSizeButton),
+              const SizedBox(height: Dimensions.space24),
               if (authProvider.loginErrorMessage.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    Dimensions.paddingSizeDefault,
+                    Dimensions.paddingSizeLarge,
                     0,
-                    Dimensions.paddingSizeDefault,
-                    Dimensions.paddingSizeSmall,
+                    Dimensions.paddingSizeLarge,
+                    Dimensions.space12,
                   ),
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+                    padding: const EdgeInsets.all(Dimensions.space12),
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.error.withOpacity(0.08),
                       borderRadius:
-                          BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
+                          BorderRadius.circular(Dimensions.radiusDefault),
                       border: Border.all(
                         color: Theme.of(context).colorScheme.error.withOpacity(0.35),
                       ),
@@ -220,10 +313,13 @@ class SignInWidgetState extends State<SignInWidget> {
                 ),
               !authProvider.isLoading
                   ? Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 70),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: Dimensions.paddingSizeLarge),
                       child: CustomButton(
-                        borderRadius: 100,
                         backgroundColor: Theme.of(context).primaryColor,
+                        icon: _loginMethod == 'password'
+                            ? Icons.login_rounded
+                            : Icons.sms_outlined,
                         btnTxt: _loginMethod == 'password'
                             ? getTranslated('login', context)
                             : 'Send OTP',
@@ -313,38 +409,50 @@ class SignInWidgetState extends State<SignInWidget> {
                         },
                       ),
                     )
-                  : Center(
-                      child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                          Theme.of(context).primaryColor),
-                    )),
+                  : Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: Dimensions.paddingSizeLarge),
+                      child: CustomButton(
+                        btnTxt: '',
+                        isLoading: true,
+                        onTap: () {},
+                      ),
+                    ),
               Padding(
                 padding: const EdgeInsets.symmetric(
-                    vertical: Dimensions.paddingSizeDefault),
+                    vertical: Dimensions.space20,
+                    horizontal: Dimensions.paddingSizeLarge),
                 child: InkWell(
                   onTap: () {
                     Navigator.of(context).push(MaterialPageRoute(
                         builder: (_) => const RegisterPhoneVerifyScreen()));
                   },
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        getTranslated('dont_have_an_account', context)!,
-                        style: const TextStyle(color: Colors.black),
-                      ),
-                      const SizedBox(width: Dimensions.paddingSizeSmall),
-                      Text(getTranslated('registration_here', context)!,
-                          style: robotoTitleRegular.copyWith(
-                              color: Theme.of(context).primaryColor,
-                              decoration: TextDecoration.underline)),
-                    ],
+                  borderRadius: BorderRadius.circular(Dimensions.radiusMedium),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        vertical: Dimensions.space8),
+                    child: Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: Dimensions.space4,
+                      children: [
+                        Text(
+                          getTranslated('dont_have_an_account', context)!,
+                          style: robotoRegular.copyWith(
+                              color: ColorResources.textSecondary(context)),
+                        ),
+                        Text(getTranslated('registration_here', context)!,
+                            style: robotoMedium.copyWith(
+                                fontSize: Dimensions.fontSizeDefault + 1,
+                                color: Theme.of(context).primaryColor)),
+                      ],
+                    ),
                   ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(
-                    vertical: Dimensions.paddingSizeBottomSpace),
+                padding: const EdgeInsets.only(
+                    top: Dimensions.space24, bottom: Dimensions.space32),
                 child: InkWell(
                     onTap: () {
                       Navigator.push(
@@ -360,9 +468,14 @@ class SignInWidgetState extends State<SignInWidget> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
+                        Icon(Icons.description_outlined,
+                            size: 16,
+                            color: ColorResources.textSecondary(context)),
+                        const SizedBox(width: Dimensions.space4),
                         Text(getTranslated('terms_and_condition', context)!,
-                            style: robotoMedium.copyWith(
-                                color: Theme.of(context).primaryColor,
+                            style: robotoRegular.copyWith(
+                                fontSize: Dimensions.fontSizeSmall + 1,
+                                color: ColorResources.textSecondary(context),
                                 decoration: TextDecoration.underline)),
                       ],
                     )),

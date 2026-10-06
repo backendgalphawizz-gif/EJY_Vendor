@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:sixvalley_vendor_app/provider/theme_provider.dart';
 import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
@@ -15,33 +13,52 @@ class CustomBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap as void Function()?,
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: ColorResources.getBottomSheetColor(context),
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [BoxShadow(color: Colors.grey[Provider.of<ThemeProvider>(context).darkTheme ? 800 : 200]!,
-              spreadRadius: 0.5, blurRadius: 0.3)],
-        ),
-        child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [SizedBox(width: MediaQuery.of(context).size.width/14,
-              height: MediaQuery.of(context).size.width/14,
-              child: isProfile?
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(50),
-                      child: CustomImage(image: image)):
-              Image.asset(image),),
-              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+    return Material(
+      color: ColorResources.surface(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        side: BorderSide(color: ColorResources.border(context)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap as void Function()?,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Dimensions.space4, vertical: Dimensions.space8),
+          child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 44, maxHeight: 44),
+                    child: AspectRatio(
+                      aspectRatio: 1,
+                      child: Container(
+                        padding: EdgeInsets.all(isProfile ? 0 : 9),
+                        decoration: BoxDecoration(
+                          color: ColorResources.primaryTint(context),
+                          shape: isProfile ? BoxShape.circle : BoxShape.rectangle,
+                          borderRadius: isProfile ? null : BorderRadius.circular(Dimensions.radiusDefault),
+                        ),
+                        child: isProfile?
+                            ClipOval(child: CustomImage(image: image, width: 44, height: 44)):
+                        Image.asset(image),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Dimensions.space4),
 
-              Center(child: Text(title!,
-                textAlign: TextAlign.center,
-                maxLines: 2,
+                Text(title!,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall)
-              ),),]),
+                  style: ubuntuLabel.copyWith(
+                    fontSize: Dimensions.fontSizeExtraSmall + 1,
+                    color: ColorResources.textPrimary(context),
+                    height: 1.2,
+                  )
+                ),]),
+        ),
       ),
     );
   }

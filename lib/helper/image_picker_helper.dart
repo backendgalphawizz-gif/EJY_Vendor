@@ -4,7 +4,11 @@ import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
 
+/// Uses the Android system photo picker (via [ImagePicker]) for gallery access.
+/// Do not request READ_MEDIA_IMAGES / READ_MEDIA_VIDEO — Google Play policy.
 class ImagePickerHelper {
+  static final ImagePicker _picker = ImagePicker();
+
   static Future<XFile?> pickImageWithSourceSheet(
     BuildContext context, {
     int imageQuality = 50,
@@ -71,8 +75,41 @@ class ImagePickerHelper {
 
     if (source == null) return null;
 
-    return ImagePicker().pickImage(
+    // Gallery uses Android Photo Picker — no broad media permissions needed.
+    return _picker.pickImage(
       source: source,
+      imageQuality: imageQuality,
+      maxHeight: maxHeight,
+      maxWidth: maxWidth,
+    );
+  }
+
+  static Future<XFile?> pickFromGallery({
+    int imageQuality = 50,
+    double? maxHeight,
+    double? maxWidth,
+  }) {
+    return _picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: imageQuality,
+      maxHeight: maxHeight,
+      maxWidth: maxWidth,
+    );
+  }
+
+  static Future<List<XFile>> pickMultipleFromGallery({
+    int imageQuality = 50,
+  }) {
+    return _picker.pickMultiImage(imageQuality: imageQuality);
+  }
+
+  static Future<XFile?> pickFromCamera({
+    int imageQuality = 50,
+    double? maxHeight,
+    double? maxWidth,
+  }) {
+    return _picker.pickImage(
+      source: ImageSource.camera,
       imageQuality: imageQuality,
       maxHeight: maxHeight,
       maxWidth: maxWidth,

@@ -161,7 +161,7 @@ class _ProductWidgetState extends State<POSProductWidget> {
 
                                   },
                                   child: Icon(Icons.remove_circle, color:product.cartQuantity[widget.index!]! > 1?
-                                      Theme.of(context).colorScheme.onPrimary : Theme.of(context).hintColor,
+                                      Theme.of(context).primaryColor : Theme.of(context).hintColor,
                                       size: Dimensions.incrementButton),
                                 ):const SizedBox(),
                                 product.cartQuantity[widget.index!]!>0?

@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "658035073347",
-    "project_id": "townway-33689",
-    "storage_bucket": "townway-33689.firebasestorage.app"
+    "project_number": "734432402341",
+    "project_id": "ejy-app",
+    "storage_bucket": "ejy-app.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:658035073347:android:1dd1fee9a2c3ba093a4ff6",
+        "mobilesdk_app_id": "1:734432402341:android:230aef175d97cb4031e64c",
         "android_client_info": {
-          "package_name": "com.townway"
+          "package_name": "com.ejyuser"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCGpL4rxFIUXMSg-Ouf4a6h6JO-o8wE88c"
+          "current_key": "AIzaSyCMABUamSZMGDjS-hoDrCKI1kzDaNHP4Vw"
         }
       ],
       "services": {
@@ -26,7 +26,7 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:658035073347:android:1bf170d9aedd2ca03a4ff6",
+        "mobilesdk_app_id": "1:734432402341:android:1551644a8f9ebd2531e64c",
         "android_client_info": {
           "package_name": "com.ejyvendor"
         }
@@ -34,7 +34,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCGpL4rxFIUXMSg-Ouf4a6h6JO-o8wE88c"
+          "current_key": "AIzaSyCMABUamSZMGDjS-hoDrCKI1kzDaNHP4Vw"
         }
       ],
       "services": {

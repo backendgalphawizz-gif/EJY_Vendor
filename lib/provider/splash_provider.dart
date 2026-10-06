@@ -52,35 +52,44 @@ class SplashProvider extends ChangeNotifier {
 
   Future<bool> initConfig() async {
     _hasConnection = true;
-    ApiResponse apiResponse = await splashRepo!.getConfig();
-    bool isSuccess;
-    if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
-      _configModel = ConfigModel.fromJson(apiResponse.response!.data);
-      _baseUrls = ConfigModel.fromJson(apiResponse.response!.data).baseUrls;
-      String? currencyCode = splashRepo!.getCurrency();
-      for(CurrencyList currencyList in _configModel!.currencyList!) {
-        if(currencyList.id == _configModel!.systemDefaultCurrency) {
-          if(currencyCode == null || currencyCode.isEmpty) {
-            currencyCode = currencyList.code;
+    try {
+      ApiResponse apiResponse = await splashRepo!.getConfig();
+      bool isSuccess;
+      if (apiResponse.response != null &&
+          apiResponse.response!.statusCode == 200) {
+        _configModel = ConfigModel.fromJson(apiResponse.response!.data);
+        _baseUrls = _configModel!.baseUrls;
+        String? currencyCode = splashRepo!.getCurrency();
+        final currencies = _configModel!.currencyList ?? [];
+        for (CurrencyList currencyList in currencies) {
+          if (currencyList.id == _configModel!.systemDefaultCurrency) {
+            if (currencyCode == null || currencyCode.isEmpty) {
+              currencyCode = currencyList.code;
+            }
+            _defaultCurrency = currencyList;
           }
-          _defaultCurrency = currencyList;
+          if (currencyList.code == 'USD') {
+            _usdCurrency = currencyList;
+          }
         }
-        if(currencyList.code == 'USD') {
-          _usdCurrency = currencyList;
-        }
-      }
 
-      getCurrencyData(currencyCode);
-      isSuccess = true;
-    } else {
-      isSuccess = false;
-      ApiChecker.checkApi(apiResponse);
-      if(apiResponse.error.toString() == 'Connection to API server failed due to internet connection') {
-        _hasConnection = false;
+        getCurrencyData(currencyCode);
+        isSuccess = true;
+      } else {
+        isSuccess = false;
+        ApiChecker.checkApi(apiResponse);
+        if (apiResponse.error.toString() ==
+            'Connection to API server failed due to internet connection') {
+          _hasConnection = false;
+        }
       }
+      notifyListeners();
+      return isSuccess;
+    } catch (e) {
+      _hasConnection = false;
+      notifyListeners();
+      return false;
     }
-    notifyListeners();
-    return isSuccess;
   }
 
   void setFirstTimeConnectionCheck(bool isChecked) {
@@ -88,11 +97,13 @@ class SplashProvider extends ChangeNotifier {
   }
 
   void getCurrencyData(String? currencyCode) {
-    for (var currency in _configModel!.currencyList!) {
-      if(currencyCode == currency.code) {
+    final currencies = _configModel?.currencyList;
+    if (currencies == null || currencies.isEmpty) return;
+    for (var currency in currencies) {
+      if (currencyCode == currency.code) {
         _myCurrency = currency;
-        _currencyIndex = _configModel!.currencyList!.indexOf(currency);
-        continue;
+        _currencyIndex = currencies.indexOf(currency);
+        break;
       }
     }
   }

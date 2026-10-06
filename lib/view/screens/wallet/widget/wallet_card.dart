@@ -125,7 +125,7 @@ class WalletAddCard extends StatelessWidget {
                         height: 30,
                         width: 110,
                         decoration: BoxDecoration(
-                            color: const Color(0xFFEEF6FF),
+                            color: ColorResources.surface(context),
                             borderRadius: BorderRadius.circular(
                                 Dimensions.paddingSizeSmall)),
                         child: Row(

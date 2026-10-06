@@ -5,9 +5,9 @@ import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:sixvalley_vendor_app/helper/price_converter.dart';
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
 import 'package:sixvalley_vendor_app/provider/profile_provider.dart';
-import 'package:sixvalley_vendor_app/provider/theme_provider.dart';
 import 'package:sixvalley_vendor_app/provider/transaction_provider.dart';
 import 'package:sixvalley_vendor_app/utill/app_constants.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/images.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
@@ -119,136 +119,158 @@ class _WithdrawBalanceWidgetState extends State<WithdrawBalanceWidget> {
     }
   }
 
+  Widget _actionButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback onTap,
+    bool filled = true,
+  }) {
+    return Material(
+      color: filled ? Colors.white : Colors.white.withOpacity(.12),
+      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        child: Container(
+          height: Dimensions.buttonHeightSmall + 4,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: Dimensions.space12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+            border: filled ? null : Border.all(color: Colors.white.withOpacity(.6)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 18, color: filled ? ColorResources.brandPrimary : Colors.white),
+              const SizedBox(width: Dimensions.space8),
+              Flexible(
+                child: Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: robotoMedium.copyWith(
+                      color: filled ? ColorResources.brandPrimary : Colors.white,
+                      fontSize: Dimensions.fontSizeDefault,
+                    )),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    bool darkMode =
-        Provider.of<ThemeProvider>(context, listen: false).darkTheme;
-
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(0, Dimensions.paddingSizeDefault,
-              0, Dimensions.paddingSizeMedium),
-          color: Theme.of(context).cardColor,
-          alignment: Alignment.center,
-          child: Stack(
-            children: [
-              Container(
-                height: MediaQuery.of(context).size.width / 2,
-                width: MediaQuery.of(context).size.width,
-                padding: const EdgeInsets.symmetric(
-                    vertical: 12, horizontal: Dimensions.paddingSizeDefault),
-                margin: const EdgeInsets.symmetric(
-                    horizontal: Dimensions.paddingSizeSmall),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Dimensions.space12, Dimensions.space16, Dimensions.space12, Dimensions.space12),
+      child: Container(
+        width: double.infinity,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [ColorResources.brandPrimary, ColorResources.brandPrimaryDark],
+          ),
+          borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
+          boxShadow: ThemeShadow.raised(context),
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -50,
+              top: -50,
+              child: Container(
+                width: 180,
+                height: 180,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor,
-                  borderRadius:
-                      BorderRadius.circular(Dimensions.paddingSizeSmall),
-                  boxShadow: [
-                    BoxShadow(
-                        color: Colors.grey[darkMode ? 900 : 200]!,
-                        spreadRadius: 0.5,
-                        blurRadius: 0.3)
-                  ],
+                  color: Colors.white.withOpacity(.07),
+                  shape: BoxShape.circle,
                 ),
               ),
-              Positioned(
-                left: 0,
-                child: Container(
-                  width: MediaQuery.of(context).size.width - 70,
-                  height: MediaQuery.of(context).size.width / 2.2,
-                  decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor.withOpacity(.10),
-                      borderRadius: BorderRadius.only(
-                          bottomRight: Radius.circular(
-                              MediaQuery.of(context).size.width / 2.5))),
+            ),
+            Positioned(
+              left: -40,
+              bottom: -70,
+              child: Container(
+                width: 160,
+                height: 160,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(.05),
+                  shape: BoxShape.circle,
                 ),
               ),
-              Consumer<ProfileProvider>(builder: (context, seller, child) {
-                final userInfo = seller.userInfoModel;
-                final balance = userInfo?.wallet?.totalEarning ?? 0;
+            ),
+            Consumer<ProfileProvider>(builder: (context, seller, child) {
+              final userInfo = seller.userInfoModel;
+              final balance = userInfo?.wallet?.totalEarning ?? 0;
 
-                if (userInfo == null) {
-                  return Container(
-                    height: MediaQuery.of(context).size.width / 2.1,
-                    width: MediaQuery.of(context).size.width,
-                    alignment: Alignment.center,
-                    child: const CircularProgressIndicator(
+              if (userInfo == null) {
+                return const SizedBox(
+                  height: 180,
+                  child: Center(
+                    child: CircularProgressIndicator(
                       valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                     ),
-                  );
-                }
+                  ),
+                );
+              }
 
-                return Container(
-                  height: MediaQuery.of(context).size.width / 2.1,
-                  width: MediaQuery.of(context).size.width,
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: Dimensions.paddingSizeDefault),
-                  margin: const EdgeInsets.symmetric(
-                      horizontal: Dimensions.paddingSizeSmall),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                              width: Dimensions.logoHeight,
-                              height: Dimensions.logoHeight,
-                              child: Image.asset(Images.cardWhite)),
-                          Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Text('Available Balance',
-                                  style: robotoRegular.copyWith(
-                                      fontSize: Dimensions.fontSizeDefault,
-                                      color: Colors.white)),
-                              const SizedBox(
-                                height: Dimensions.paddingSizeExtraSmall,
-                              ),
-                              Text(
-                                  PriceConverter.convertPrice(context, balance),
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
-                                      fontSize: Dimensions
-                                          .fontSizeWithdrawableAmount)),
-                            ],
+              return Padding(
+                padding: const EdgeInsets.all(Dimensions.space20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          padding: const EdgeInsets.all(Dimensions.space8),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(.15),
+                            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
                           ),
-                          const SizedBox(
-                            width: Dimensions.logoHeight,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(
-                        height: Dimensions.paddingSizeLarge,
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          InkWell(
+                          child: Image.asset(Images.cardWhite),
+                        ),
+                        const SizedBox(width: Dimensions.space12),
+                        Expanded(
+                          child: Text('Available Balance',
+                              style: robotoRegular.copyWith(
+                                  fontSize: Dimensions.fontSizeDefault,
+                                  color: Colors.white.withOpacity(.85))),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: Dimensions.space16),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                          PriceConverter.convertPrice(context, balance),
+                          style: ubuntuHeadingLarge.copyWith(
+                              color: Colors.white,
+                              fontSize: Dimensions.fontSizeWithdrawableAmount)),
+                    ),
+                    const SizedBox(height: Dimensions.space20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _actionButton(
+                            label: 'Add Money',
+                            icon: Icons.add_circle_outline_rounded,
                             onTap: _onAddMoneyTap,
-                            child: Container(
-                              height: 40,
-                              width: 130,
-                              decoration: BoxDecoration(
-                                  color: const Color(0xFFEEF6FF),
-                                  borderRadius: BorderRadius.circular(
-                                      Dimensions.paddingSizeSmall)),
-                              child: Center(
-                                child: Text('Add Money',
-                                    style: titilliumRegular.copyWith(
-                                        color: Theme.of(context).primaryColor,
-                                        fontSize: Dimensions.fontSizeLarge)),
-                              ),
-                            ),
                           ),
+                        ),
+                        const SizedBox(width: Dimensions.space12),
 
-                          /// Her Other Main Wallet
-                          InkWell(
+                        /// Her Other Main Wallet
+                        Expanded(
+                          child: _actionButton(
+                            label: 'Withdrawal',
+                            icon: Icons.account_balance_outlined,
+                            filled: false,
                             onTap: () {
                               final walletBalance = balance.toDouble();
                               final minimumMaintain = double.tryParse(
@@ -267,47 +289,18 @@ class _WithdrawBalanceWidgetState extends State<WithdrawBalanceWidget> {
 
                               _openWithdrawSheet();
                             },
-                            child: Container(
-                              height: 40,
-                              width: 130,
-                              decoration: BoxDecoration(
-                                  color: const Color(0xFFEEF6FF),
-                                  borderRadius: BorderRadius.circular(
-                                      Dimensions.paddingSizeSmall)),
-                              child: Center(
-                                child: Text(
-                                  'Withdrawal',
-                                  style: titilliumRegular.copyWith(
-                                    color: Theme.of(context).primaryColor,
-                                    fontSize: Dimensions.fontSizeLarge,
-                                  ),
-                                ),
-                              ),
-                            ),
                           ),
-                        ],
-                      ),
-                      // SizedBox(
-                      //   height: 5,
-                      // ),
-                      // Padding(
-                      //   padding: const EdgeInsets.all(1.0),
-                      //   child: Text(
-                      //     "Note: You need to add minimum ${Provider.of<SplashProvider>(context, listen: false).myCurrency!.symbol}${double.parse(Provider.of<ProfileProvider>(context, listen: false).userInfoModel!.wallet_maintain.toString())} in your wallet to get orders.",
-                      //     style: const TextStyle(
-                      //         fontWeight: FontWeight.w700,
-                      //         fontSize: Dimensions.fontSizeDefault,
-                      //         color: Colors.white),
-                      //   ),
-                      // ),
-                    ],
-                  ),
-                );
-              }),
-            ],
-          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
+

@@ -76,10 +76,74 @@ const robotoMedium = TextStyle(
 );
 
 
+const ubuntuHeadingLarge = TextStyle(
+  fontFamily: 'Ubuntu',
+  fontSize: Dimensions.fontSizeOverlarge,
+  fontWeight: FontWeight.w600,
+  height: 1.25,
+);
+
+const ubuntuHeading = TextStyle(
+  fontFamily: 'Ubuntu',
+  fontSize: Dimensions.fontSizeExtraLargeTwenty,
+  fontWeight: FontWeight.w600,
+  height: 1.3,
+);
+
+const ubuntuTitle = TextStyle(
+  fontFamily: 'Ubuntu',
+  fontSize: Dimensions.fontSizeLarge,
+  fontWeight: FontWeight.w600,
+  height: 1.35,
+);
+
+const ubuntuBody = TextStyle(
+  fontFamily: 'Ubuntu',
+  fontSize: Dimensions.fontSizeDefault,
+  fontWeight: FontWeight.w400,
+  height: 1.4,
+);
+
+const ubuntuCaption = TextStyle(
+  fontFamily: 'Ubuntu',
+  fontSize: Dimensions.fontSizeSmall,
+  fontWeight: FontWeight.w400,
+  height: 1.35,
+);
+
+const ubuntuLabel = TextStyle(
+  fontFamily: 'Ubuntu',
+  fontSize: Dimensions.fontSizeSmall,
+  fontWeight: FontWeight.w500,
+  letterSpacing: 0.2,
+);
+
 class ThemeShadow {
   static List <BoxShadow> getShadow(BuildContext context) {
     List<BoxShadow> boxShadow =  [BoxShadow(color: Provider.of<ThemeProvider>(context, listen: false).darkTheme? Colors.black26:
-    Theme.of(context).primaryColor.withOpacity(.2), blurRadius: 5,spreadRadius: 1,offset: const Offset(1,1))];
+    Colors.black.withOpacity(.06), blurRadius: 12,spreadRadius: 0,offset: const Offset(0,4))];
     return boxShadow;
+  }
+
+  static List<BoxShadow> card(BuildContext context) {
+    if (Theme.of(context).brightness == Brightness.dark) return const [];
+    return [
+      BoxShadow(
+        color: Colors.black.withOpacity(.05),
+        blurRadius: 16,
+        offset: const Offset(0, 4),
+      ),
+    ];
+  }
+
+  static List<BoxShadow> raised(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return [
+      BoxShadow(
+        color: Colors.black.withOpacity(isDark ? .4 : .08),
+        blurRadius: 20,
+        offset: const Offset(0, -2),
+      ),
+    ];
   }
 }

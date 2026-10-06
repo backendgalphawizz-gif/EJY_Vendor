@@ -8,7 +8,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../data/model/response/fund_transaction_model.dart';
 import '../../../../utill/app_constants.dart';
+import '../../../../utill/color_resources.dart';
+import '../../../../utill/dimensions.dart';
+import '../../../../utill/styles.dart';
+import '../../../base/app_loading.dart';
 import '../../../base/custom_app_bar.dart';
+import '../../../base/no_data_screen.dart';
+import '../../../base/status_chip.dart';
 
 class FundTransactionScreen extends StatefulWidget {
   FundTransactionScreen();
@@ -28,69 +34,102 @@ class _FundTransactionScreenState extends State<FundTransactionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: PreferredSize(
-          preferredSize: const Size.fromHeight(80.0),
-          child: CustomAppBar(
-            title: 'Transactions' /*getTranslated('plans', context)*/,
-            isBackButtonExist: true,
-          )),
-      body: Column(
-        children: [
-          isLoading == true
-              ? Center(child: CircularProgressIndicator())
-              : fundList.isEmpty
-                  ? Center(child: Text('No Data Found'))
-                  : ListView.builder(
-                      itemCount: fundList.length ?? 0,
-                      shrinkWrap: true,
-                      itemBuilder: (context, index) {
-                        return Padding(
-                          padding: const EdgeInsets.all(8.0),
-                          child: Container(
-                            decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(5),
-                                border: Border.all(color: Colors.black)),
-                            child: Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Column(
-                                children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                          'Transaction Id: ${fundList[index].transactionId}'),
-                                      Text(
-                                        fundList[index].status == 0
-                                            ? 'Pending'
-                                            : fundList[index].status == 1
-                                                ? 'Approved'
-                                                : 'Rejected',
-                                        style: TextStyle(
-                                            color: fundList[index].status == 0
-                                                ? Colors.yellow
-                                                : fundList[index].status == 1
-                                                    ? Colors.green
-                                                    : Colors.red,
-                                            fontWeight: FontWeight.bold),
-                                      )
-                                    ],
-                                  ),
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text('Amount: ${fundList[index].amount}'),
-                                      Text('${fundList[index].createdAt}'),
-                                    ],
-                                  )
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
+      backgroundColor: ColorResources.getHomeBg(context),
+      appBar: const CustomAppBar(
+        title: 'Transactions' /*getTranslated('plans', context)*/,
+        isBackButtonExist: true,
+      ),
+      body: isLoading == true && fundList.isEmpty
+          ? const AppLoading(message: 'Loading transactions...')
+          : RefreshIndicator(
+              onRefresh: getTransaction,
+              color: Theme.of(context).primaryColor,
+              child: fundList.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: const [
+                        SizedBox(height: 80),
+                        NoDataScreen(
+                          message: 'No Data Found',
+                          icon: Icons.receipt_long_outlined,
+                        ),
+                      ],
                     )
+                  : ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(vertical: Dimensions.space12),
+                      itemCount: fundList.length,
+                      itemBuilder: (context, index) => Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 720),
+                          child: _fundCard(context, fundList[index]),
+                        ),
+                      ),
+                    ),
+            ),
+    );
+  }
+
+  Widget _fundCard(BuildContext context, FundTransactionData item) {
+    final String statusLabel = item.status == 0
+        ? 'Pending'
+        : item.status == 1
+            ? 'Approved'
+            : 'Rejected';
+    final Color statusColor = item.status == 0
+        ? ColorResources.warning
+        : item.status == 1
+            ? ColorResources.success
+            : ColorResources.danger;
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
+          Dimensions.space12, 0, Dimensions.space12, Dimensions.space12),
+      padding: const EdgeInsets.all(Dimensions.space16),
+      decoration: BoxDecoration(
+        color: ColorResources.surface(context),
+        borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
+        border: Border.all(color: ColorResources.border(context)),
+        boxShadow: ThemeShadow.card(context),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: ColorResources.primaryTint(context),
+              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+            ),
+            child: Icon(Icons.account_balance_wallet_outlined,
+                size: 20, color: Theme.of(context).primaryColor),
+          ),
+          const SizedBox(width: Dimensions.space12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Transaction Id: ${item.transactionId}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: robotoMedium.copyWith(
+                        color: ColorResources.textPrimary(context),
+                        fontSize: Dimensions.fontSizeDefault)),
+                const SizedBox(height: 2),
+                Text('${item.createdAt}',
+                    style: ubuntuCaption.copyWith(
+                        color: ColorResources.textSecondary(context))),
+                const SizedBox(height: Dimensions.space8),
+                StatusChip(label: statusLabel, color: statusColor),
+              ],
+            ),
+          ),
+          const SizedBox(width: Dimensions.space8),
+          Text('Amount: ${item.amount}',
+              style: ubuntuTitle.copyWith(
+                  color: ColorResources.textPrimary(context),
+                  fontSize: Dimensions.fontSizeDefault)),
         ],
       ),
     );

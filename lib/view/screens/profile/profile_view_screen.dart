@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:sixvalley_vendor_app/helper/image_url_helper.dart';
 import 'package:sixvalley_vendor_app/helper/price_converter.dart';
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
-import 'package:sixvalley_vendor_app/provider/localization_provider.dart';
 import 'package:sixvalley_vendor_app/provider/profile_provider.dart';
 import 'package:sixvalley_vendor_app/provider/splash_provider.dart';
 import 'package:sixvalley_vendor_app/utill/app_constants.dart';
@@ -11,6 +10,7 @@ import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/images.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
+import 'package:sixvalley_vendor_app/view/base/app_loading.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_app_bar.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_image.dart';
 import 'package:sixvalley_vendor_app/view/screens/profile/profile_screen.dart';
@@ -36,17 +36,13 @@ class ProfileScreenViewState extends State<ProfileScreenView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ColorResources.getHomeBg(context),
       appBar: CustomAppBar(
           isBackButtonExist: true, title: getTranslated('my_profile', context)),
       body: Consumer<ProfileProvider>(
         builder: (context, profile, child) {
           if (profile.userInfoModel == null) {
-            return Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(
-                    Theme.of(context).primaryColor),
-              ),
-            );
+            return const AppLoading();
           }
 
           final user = profile.userInfoModel!;
@@ -58,199 +54,133 @@ class ProfileScreenViewState extends State<ProfileScreenView> {
           ) ?? '';
 
           return SingleChildScrollView(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: Dimensions.paddingSizeSmall),
-                  child: Stack(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(
-                            top: Dimensions.paddingSizeMedium,
-                            left: Dimensions.paddingSizeExtraSmall,
-                            right: Dimensions.paddingSizeExtraSmall),
-                        child: Container(
-                          height: 120,
-                          width: MediaQuery.of(context).size.width,
-                          decoration: BoxDecoration(
-                              color: ColorResources.getPrimary(context),
-                              borderRadius: BorderRadius.circular(
-                                  Dimensions.paddingSizeSmall)),
-                          child: Padding(
-                            padding: const EdgeInsets.only(
-                                bottom: Dimensions.paddingSizeSmall),
-                            child: Row(
+            padding: const EdgeInsets.all(Dimensions.space16),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(Dimensions.space20),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            ColorResources.brandPrimary,
+                            ColorResources.brandPrimaryDark,
+                          ],
+                        ),
+                        borderRadius:
+                            BorderRadius.circular(Dimensions.radiusLarge),
+                        boxShadow: ThemeShadow.raised(context),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 68,
+                            height: 68,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).highlightColor,
+                              border:
+                                  Border.all(color: Colors.white, width: 3),
+                              shape: BoxShape.circle,
+                            ),
+                            child: ClipOval(
+                              child: CustomImage(
+                                width: 68,
+                                height: 68,
+                                image: imageUrl,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: Dimensions.space16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                      Dimensions.paddingSizeSmall,
-                                      0,
-                                      Dimensions.paddingSizeSmall,
-                                      0),
-                                  child: Container(
-                                    width: 60,
-                                    height: 60,
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(context).highlightColor,
-                                      border: Border.all(
-                                          color: Colors.white, width: 3),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: ClipRRect(
-                                      borderRadius: const BorderRadius.all(
-                                          Radius.circular(50)),
-                                      child: CustomImage(
-                                        width: 60,
-                                        height: 60,
-                                        image: imageUrl,
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
-                                  ),
+                                Text(
+                                  '${user.fName ?? ''} ${user.lName ?? ''}',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: ubuntuHeading.copyWith(
+                                      color: Colors.white, fontSize: 19),
                                 ),
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                      Dimensions.paddingSizeSmall,
-                                      0,
-                                      Dimensions.paddingSizeSmall,
-                                      Dimensions.paddingSizeSmall),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '${user.fName ?? ''} ${user.lName ?? ''}',
-                                        maxLines: 2,
-                                        textAlign: TextAlign.center,
-                                        style: robotoBold.copyWith(
-                                            color: ColorResources
-                                                .getProfileTextColor(context),
-                                            fontSize:
-                                                Dimensions.fontSizeExtraLarge),
-                                      ),
-                                      const SizedBox(
-                                          height:
-                                              Dimensions.paddingSizeExtraSmall),
-                                      Text(
+                                const SizedBox(height: Dimensions.space4),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.phone_outlined,
+                                        size: 14, color: Colors.white70),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
                                         user.phone ?? '',
-                                        maxLines: 2,
-                                        textAlign: TextAlign.center,
-                                        style: titilliumRegular.copyWith(
-                                            color: ColorResources
-                                                .getProfileTextColor(context),
-                                            fontSize: Dimensions.fontSizeSmall),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: ubuntuBody.copyWith(
+                                            color: Colors.white
+                                                .withOpacity(.9),
+                                            fontSize: 13),
                                       ),
-                                      const SizedBox(
-                                          height:
-                                              Dimensions.paddingSizeExtraSmall),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                      ),
-                      Container(
-                        height: 135,
-                        width: MediaQuery.of(context).size.width / 1.3,
-                        decoration: BoxDecoration(
-                            color: Theme.of(context).cardColor.withOpacity(.10),
-                            borderRadius: BorderRadius.only(
-                                bottomLeft: Radius.circular(
-                                    Provider.of<LocalizationProvider>(context,
-                                                listen: false)
-                                            .isLtr
-                                        ? 0
-                                        : MediaQuery.of(context).size.width),
-                                bottomRight: Radius.circular(
-                                    Provider.of<LocalizationProvider>(context,
-                                                listen: false)
-                                            .isLtr
-                                        ? MediaQuery.of(context).size.width
-                                        : 0))),
-                      ),
-                      Align(
-                          alignment: Provider.of<LocalizationProvider>(context,
-                                      listen: false)
-                                  .isLtr
-                              ? Alignment.topRight
-                              : Alignment.topLeft,
-                          child: GestureDetector(
-                            onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                    builder: (_) => const ProfileScreen())),
-                            child: Padding(
-                              padding: const EdgeInsets.all(
-                                  Dimensions.paddingSizeExtraLarge),
-                              child: SizedBox(
-                                  width: Dimensions.iconSizeLarge,
-                                  child: Image.asset(Images.editProfileIcon)),
+                          Material(
+                            color: Colors.white.withOpacity(.18),
+                            shape: const CircleBorder(),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                      builder: (_) => const ProfileScreen())),
+                              child: const Padding(
+                                padding: EdgeInsets.all(10),
+                                child: Icon(Icons.edit_outlined,
+                                    size: 20, color: Colors.white),
+                              ),
                             ),
-                          ))
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                      Dimensions.paddingSizeMedium,
-                      Dimensions.paddingSeven,
-                      Dimensions.paddingSizeMedium,
-                      Dimensions.paddingSizeMedium),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      // Expanded(
-                      //     child: InfoItem(
-                      //         icon: Images.productIcon,
-                      //         title: 'products',
-                      //         amount: profile.userInfoModel!.productCount
-                      //             .toString())),
-                      const SizedBox(
-                        width: Dimensions.paddingSizeSmall,
+                          ),
+                        ],
                       ),
-                      // Expanded(
-                      //     child: InfoItem(
-                      //         icon: Images.order,
-                      //         title: 'orders',
-                      //         amount: profile.userInfoModel!.ordersCount
-                      //             .toString())),
-                      const SizedBox(
-                        width: Dimensions.paddingSizeSmall,
+                    ),
+                    const SizedBox(height: Dimensions.space16),
+                    InfoItem(
+                        icon: Images.totalEarnIcon,
+                        title: 'withdrawable_balance',
+                        amount: (user.wallet?.totalEarning ?? 0).toString(),
+                        isMoney: true),
+                    const SizedBox(height: Dimensions.space16),
+                    const ThemeChanger(),
+                    Padding(
+                      padding: const EdgeInsets.only(
+                          top: Dimensions.space24,
+                          bottom: Dimensions.space16),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(getTranslated('app_version', context)!,
+                              style: ubuntuCaption.copyWith(
+                                  color:
+                                      ColorResources.textSecondary(context))),
+                          Padding(
+                            padding: const EdgeInsets.only(
+                                left: Dimensions.fontSizeExtraSmall),
+                            child: Text(AppConstants.appVersion,
+                                style: ubuntuCaption.copyWith(
+                                    color: ColorResources.textSecondary(
+                                        context))),
+                          ),
+                        ],
                       ),
-                      Expanded(
-                          child: InfoItem(
-                              icon: Images.totalEarnIcon,
-                              title: 'withdrawable_balance',
-                              amount: (user.wallet?.totalEarning ?? 0).toString(),
-                              isMoney: true)),
-                    ],
-                  ),
+                    )
+                  ],
                 ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(
-                      horizontal: Dimensions.paddingSizeMedium),
-                  child: ThemeChanger(),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(
-                      top: Dimensions.paddingSizeDefault,
-                      bottom: Dimensions.paddingSizeExtraLarge),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(getTranslated('app_version', context)!),
-                      const Padding(
-                        padding: EdgeInsets.only(
-                            left: Dimensions.fontSizeExtraSmall),
-                        child: Text(AppConstants.appVersion),
-                      ),
-                    ],
-                  ),
-                )
-              ],
+              ),
             ),
           );
         },
@@ -271,54 +201,53 @@ class InfoItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 120,
+      padding: const EdgeInsets.all(Dimensions.space16),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
-        boxShadow: [
-          BoxShadow(
-              color: ColorResources.getPrimary(context).withOpacity(.05),
-              spreadRadius: -3,
-              blurRadius: 12,
-              offset: Offset.fromDirection(0, 6))
-        ],
+        color: ColorResources.surface(context),
+        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        border: Border.all(color: ColorResources.border(context)),
+        boxShadow: ThemeShadow.card(context),
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Row(
         children: [
           Container(
-              width: Dimensions.iconSizeExtraLarge,
-              padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
+              width: 48,
+              height: 48,
+              padding: const EdgeInsets.all(Dimensions.space12),
               decoration: BoxDecoration(
                   color: Theme.of(context).primaryColor,
                   borderRadius:
-                      BorderRadius.circular(Dimensions.iconSizeExtraLarge)),
+                      BorderRadius.circular(Dimensions.radiusDefault)),
               child: Image.asset(icon!, color: Colors.white)),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-                vertical: Dimensions.paddingSizeExtraSmall),
-            child: !isMoney
-                ? Text(
-                    amount!,
-                    style: robotoBold.copyWith(
-                        color: Theme.of(context).primaryColor,
-                        fontSize: Dimensions.fontSizeLarge),
-                  )
-                : Text(
-                    PriceConverter.convertPrice(
-                        context, double.tryParse(amount ?? '0') ?? 0),
-                    style: titilliumSemiBold.copyWith(
-                        color: Theme.of(context).primaryColor,
-                        fontSize: Dimensions.fontSizeLarge),
-                  ),
-          ),
-          Text(
-            getTranslated(title, context)!,
-            textAlign: TextAlign.center,
-            style: titilliumRegular.copyWith(
-                color: Theme.of(context).hintColor,
-                fontSize: Dimensions.fontSizeDefault),
+          const SizedBox(width: Dimensions.space16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  getTranslated(title, context)!,
+                  style: ubuntuCaption.copyWith(
+                      color: ColorResources.textSecondary(context)),
+                ),
+                const SizedBox(height: Dimensions.space4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: !isMoney
+                      ? Text(
+                          amount!,
+                          style: ubuntuHeading.copyWith(
+                              color: ColorResources.textPrimary(context)),
+                        )
+                      : Text(
+                          PriceConverter.convertPrice(
+                              context, double.tryParse(amount ?? '0') ?? 0),
+                          style: ubuntuHeading.copyWith(
+                              color: ColorResources.textPrimary(context)),
+                        ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

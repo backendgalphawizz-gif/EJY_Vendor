@@ -73,7 +73,7 @@ class ItemCartWidget extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
                             child: Icon(Icons.remove_circle, size: Dimensions.incrementButton,
-                                color:cartModel!.quantity!>1? Theme.of(context).colorScheme.onPrimary:Theme.of(context).hintColor),
+                                color:cartModel!.quantity!>1? Theme.of(context).primaryColor:Theme.of(context).hintColor),
                           ),
                         ),
                         Center(child: Text(cartModel!.quantity.toString(),

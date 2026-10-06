@@ -34,15 +34,17 @@ class CustomFieldWithTitle extends StatelessWidget {
           children: [
             RichText(
               text: TextSpan(
-                text: title, style: robotoRegular.copyWith(color: ColorResources.getTextColor(context)),
+                text: title, style: robotoMedium.copyWith(
+                    fontSize: Dimensions.fontSizeSmall + 1,
+                    color: ColorResources.textSecondary(context)),
                 children: <TextSpan>[
-                 requiredField ? TextSpan(text: '  *', style: robotoRegular.copyWith(color: Colors.red)) : const TextSpan(),
+                 requiredField ? TextSpan(text: '  *', style: robotoMedium.copyWith(color: ColorResources.danger)) : const TextSpan(),
                 ],
               ),
             ),
          ],
         ),
-        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+        const SizedBox(height: Dimensions.space8),
         
         customTextField,
       ],),

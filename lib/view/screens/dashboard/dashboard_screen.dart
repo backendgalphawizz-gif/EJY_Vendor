@@ -9,6 +9,7 @@ import 'package:sixvalley_vendor_app/utill/images.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
 import 'package:sixvalley_vendor_app/view/screens/home/home_page_screen.dart';
 import 'package:sixvalley_vendor_app/view/screens/menu/menu_screen.dart';
+import 'package:sixvalley_vendor_app/view/screens/order/order_service.dart';
 
 import '../Subcriptionplans/MyBooking.dart';
 
@@ -29,6 +30,7 @@ class DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     Provider.of<ProfileProvider>(context, listen: false).getSellerInfo();
+    OrderService(context).start();
 
     _screens = [
       HomePageScreen(callback: () {
@@ -58,19 +60,20 @@ class DashboardScreenState extends State<DashboardScreen> {
       },
       child: Scaffold(
         key: _scaffoldKey,
-        bottomNavigationBar: BottomNavigationBar(
-          backgroundColor:
-              Theme.of(context).bottomNavigationBarTheme.backgroundColor ??
-                  Colors.white,
-          selectedItemColor:
-              Theme.of(context).bottomNavigationBarTheme.selectedItemColor ??
-                  Theme.of(context).primaryColor,
-          unselectedItemColor:
-              Theme.of(context).bottomNavigationBarTheme.unselectedItemColor ??
-                  ColorResources.hintTextColor,
+        bottomNavigationBar: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+                top: BorderSide(color: ColorResources.border(context))),
+          ),
+          child: BottomNavigationBar(
+          elevation: 0,
+          backgroundColor: ColorResources.surface(context),
+          selectedItemColor: Theme.of(context).primaryColor,
+          unselectedItemColor: ColorResources.textSecondary(context),
           selectedFontSize: Dimensions.fontSizeSmall,
           unselectedFontSize: Dimensions.fontSizeSmall,
-          selectedLabelStyle: robotoBold,
+          selectedLabelStyle: robotoMedium,
+          unselectedLabelStyle: robotoRegular,
           showUnselectedLabels: true,
           currentIndex: _pageIndex,
           type: BottomNavigationBarType.fixed,
@@ -91,6 +94,7 @@ class DashboardScreenState extends State<DashboardScreen> {
                   builder: (con) => const MenuBottomSheet());
             }
           },
+        ),
         ),
         body: PageView.builder(
           controller: _pageController,
@@ -160,25 +164,27 @@ class DashboardScreenState extends State<DashboardScreen> {
   // }
 
   BottomNavigationBarItem _barItem(String icon, String? label, int index) {
+    final bool selected = index == _pageIndex;
     return BottomNavigationBarItem(
-      icon: Padding(
-        padding:
-            const EdgeInsets.only(bottom: Dimensions.paddingSizeExtraSmall),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            SizedBox(
-                width: index == _pageIndex
-                    ? Dimensions.iconSizeLarge
-                    : Dimensions.iconSizeMedium,
-                child: Image.asset(
-                  icon,
-                  color: index == _pageIndex
-                      ? Color(0xffFF3030)
-                      : ColorResources.hintTextColor,
-                )),
-          ],
+      icon: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        margin: const EdgeInsets.only(bottom: Dimensions.space4),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+        decoration: BoxDecoration(
+          color: selected
+              ? ColorResources.primaryTint(context)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(Dimensions.radiusPill),
         ),
+        child: SizedBox(
+            width: Dimensions.iconSizeMedium,
+            height: Dimensions.iconSizeMedium,
+            child: Image.asset(
+              icon,
+              color: selected
+                  ? Theme.of(context).primaryColor
+                  : ColorResources.textSecondary(context),
+            )),
       ),
       label: label,
     );

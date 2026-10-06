@@ -18,8 +18,8 @@ class InboxShimmer extends StatelessWidget {
       padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
       itemBuilder: (context, index) {
         return Shimmer.fromColors(
-          baseColor: Colors.grey[300]!,
-          highlightColor: Colors.grey[100]!,
+          baseColor: ColorResources.shimmerBase(context),
+          highlightColor: ColorResources.shimmerHighlight(context),
           enabled: Provider.of<ChatProvider>(context).chatList == null,
           child: Padding(
             padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),

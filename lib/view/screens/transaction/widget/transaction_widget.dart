@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:sixvalley_vendor_app/data/model/response/get_wallet_model.dart';
 import 'package:sixvalley_vendor_app/helper/wallet_transaction_display_helper.dart';
 import 'package:sixvalley_vendor_app/data/model/response/transaction_model.dart';
 import 'package:sixvalley_vendor_app/helper/date_converter.dart';
 import 'package:sixvalley_vendor_app/helper/price_converter.dart';
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
-import 'package:sixvalley_vendor_app/provider/theme_provider.dart';
 import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
-import 'package:sixvalley_vendor_app/utill/images.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
+import 'package:sixvalley_vendor_app/view/base/status_chip.dart';
 
 import '../../../../data/model/response/bonus_transaction.dart';
 
@@ -144,14 +142,16 @@ class WalletTransactionEntryCard extends StatelessWidget {
   }
 
   Color _statusColor(BuildContext context) {
-    if (_statusIconType == 1) return Colors.green;
-    if (_statusIconType == 2) return Colors.red;
-    return Theme.of(context).primaryColor;
+    if (_statusIconType == 1) return ColorResources.success;
+    if (_statusIconType == 2) return ColorResources.danger;
+    return ColorResources.warning;
   }
 
+  bool get _isDebit => type?.toLowerCase() == 'debit';
+
   Color _amountColor(BuildContext context) {
-    if (type?.toLowerCase() == 'debit') return Colors.red;
-    return Colors.green;
+    if (_isDebit) return ColorResources.danger;
+    return ColorResources.success;
   }
 
   @override
@@ -173,127 +173,120 @@ class WalletTransactionEntryCard extends StatelessWidget {
     final showReferral = referralName.isNotEmpty;
     final showRemark = WalletTransactionDisplayHelper.isDisplayable(remark);
     final showStatus = WalletTransactionDisplayHelper.isDisplayable(status);
+    final hasDetails = showCustomer ||
+        showSource ||
+        showPaidAmount ||
+        showCommission ||
+        showPaymentMethod ||
+        showReferral;
+    final Color amountColor = _amountColor(context);
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeSmall, 0,
-          Dimensions.paddingSizeSmall, Dimensions.paddingSizeSmall),
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
+          Dimensions.space12, 0, Dimensions.space12, Dimensions.space12),
+      padding: const EdgeInsets.all(Dimensions.space16),
+      decoration: BoxDecoration(
+        color: ColorResources.surface(context),
+        borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
+        border: Border.all(color: ColorResources.border(context)),
+        boxShadow: ThemeShadow.card(context),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-            decoration: BoxDecoration(
-                borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(Dimensions.paddingSizeExtraSmall),
-                    topRight:
-                        Radius.circular(Dimensions.paddingSizeExtraSmall)),
-                color: Theme.of(context).cardColor,
-                boxShadow: ThemeShadow.getShadow(context)),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    '${getTranslated('transaction_id', context)} $displayId',
-                    style: titilliumBold.copyWith(
-                        color: ColorResources.titleColor(context),
-                        fontSize: Dimensions.fontSizeDefault),
-                  ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: amountColor.withOpacity(.12),
+                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
                 ),
-                Container(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                  decoration: BoxDecoration(
-                      border: Border.all(
-                          color: Provider.of<ThemeProvider>(context,
-                                      listen: false)
-                                  .darkTheme
-                              ? Theme.of(context).primaryColor
-                              : Theme.of(context).cardColor),
-                      color: Provider.of<ThemeProvider>(context, listen: false)
-                              .darkTheme
-                          ? Theme.of(context).primaryColor.withOpacity(0)
-                          : Theme.of(context).primaryColor.withOpacity(.07),
-                      borderRadius: BorderRadius.circular(
-                          Dimensions.paddingSizeExtraSmall)),
-                  child: Text(
-                    '${type ?? ''} ${PriceConverter.convertPrice(context, amountValue)}'
-                        .trim(),
-                    style: robotoBold.copyWith(
-                        color: _amountColor(context),
-                        fontSize: Dimensions.fontSizeDefault),
-                  ),
+                child: Icon(
+                  _isDebit ? Icons.north_east_rounded : Icons.south_west_rounded,
+                  size: 20,
+                  color: amountColor,
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: Dimensions.space12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${getTranslated('transaction_id', context)} $displayId',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: robotoMedium.copyWith(
+                          color: ColorResources.textPrimary(context),
+                          fontSize: Dimensions.fontSizeDefault),
+                    ),
+                    if (dateText.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(dateText,
+                          style: ubuntuCaption.copyWith(
+                              color: ColorResources.textSecondary(context))),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: Dimensions.space8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    PriceConverter.convertPrice(context, amountValue),
+                    style: ubuntuTitle.copyWith(color: amountColor),
+                  ),
+                  if (WalletTransactionDisplayHelper.isDisplayable(type)) ...[
+                    const SizedBox(height: 2),
+                    Text(type!,
+                        style: ubuntuCaption.copyWith(
+                            color: ColorResources.textSecondary(context))),
+                  ],
+                ],
+              ),
+            ],
           ),
-          const SizedBox(height: Dimensions.paddingSizeVeryTiny),
-          Container(
-            width: MediaQuery.of(context).size.width,
-            padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-            decoration: BoxDecoration(
-                borderRadius: const BorderRadius.only(
-                    bottomLeft:
-                        Radius.circular(Dimensions.paddingSizeExtraSmall),
-                    bottomRight:
-                        Radius.circular(Dimensions.paddingSizeExtraSmall)),
-                color: Theme.of(context).cardColor,
-                boxShadow: ThemeShadow.getShadow(context)),
-            child: Column(
+          if (hasDetails) ...[
+            const SizedBox(height: Dimensions.space12),
+            Divider(height: 1, color: ColorResources.border(context)),
+            const SizedBox(height: Dimensions.space12),
+            if (showCustomer) _detailRow(context, 'Customer', customerName!),
+            if (showSource) _detailRow(context, 'Source', source!),
+            if (showPaidAmount)
+              _detailRow(context, 'Paid Amount',
+                  PriceConverter.convertPrice(context, paidAmount!)),
+            if (showCommission)
+              _detailRow(context, 'Commission',
+                  PriceConverter.convertPrice(context, commission!)),
+            if (showPaymentMethod)
+              _detailRow(context, 'Payment Method', paymentMethod!),
+            if (showReferral) _detailRow(context, 'Referral', referralName),
+          ],
+          if (showStatus || showRemark) ...[
+            const SizedBox(height: Dimensions.space8),
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(dateText,
-                    style: titilliumRegular.copyWith(
-                        color: ColorResources.getHint(context),
-                        fontSize: Dimensions.fontSizeDefault)),
-                if (showCustomer) ...[
-                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                  _detailRow(context, 'Customer', customerName!),
-                ],
-                if (showSource)
-                  _detailRow(context, 'Source', source!),
-                if (showPaidAmount)
-                  _detailRow(
-                      context,
-                      'Paid Amount',
-                      PriceConverter.convertPrice(context, paidAmount!)),
-                if (showCommission)
-                  _detailRow(
-                      context,
-                      'Commission',
-                      PriceConverter.convertPrice(context, commission!)),
-                if (showPaymentMethod)
-                  _detailRow(context, 'Payment Method', paymentMethod!),
-                if (showReferral)
-                  _detailRow(context, 'Referral', referralName),
-                if (showStatus || showRemark) ...[
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-                  Row(
-                    children: [
-                      SizedBox(
-                          width: Dimensions.iconSizeSmall,
-                          child: Image.asset(_statusIconType == 1
-                              ? Images.approveIcon
-                              : _statusIconType == 2
-                                  ? Images.declineIcon
-                                  : Images.pendingIcon)),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: Dimensions.paddingSizeSmall),
-                        child: Text(
-                            [
-                              if (showStatus) status,
-                              if (showRemark) remark,
-                            ].whereType<String>().join(' • '),
-                            style: titilliumRegular.copyWith(
-                                color: _statusColor(context),
-                                fontSize: Dimensions.fontSizeDefault)),
-                      ),
-                    ],
+                if (showStatus)
+                  StatusChip(label: status!, color: _statusColor(context)),
+                if (showStatus && showRemark)
+                  const SizedBox(width: Dimensions.space8),
+                if (showRemark)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(remark!,
+                          style: ubuntuCaption.copyWith(
+                              color: ColorResources.textSecondary(context))),
+                    ),
                   ),
-                ],
               ],
             ),
-          )
+          ],
         ],
       ),
     );
@@ -311,21 +304,20 @@ class WalletTransactionEntryCard extends StatelessWidget {
 
   Widget _detailRow(BuildContext context, String label, String value) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeExtraSmall),
+      padding: const EdgeInsets.only(bottom: Dimensions.space8 - 2),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 110,
-            child: Text('$label:',
-                style: titilliumRegular.copyWith(
-                    color: ColorResources.getHint(context),
-                    fontSize: Dimensions.fontSizeSmall)),
+            width: 116,
+            child: Text(label,
+                style: ubuntuCaption.copyWith(
+                    color: ColorResources.textSecondary(context))),
           ),
           Expanded(
             child: Text(value,
-                style: titilliumRegular.copyWith(
-                    color: ColorResources.titleColor(context),
+                style: robotoRegular.copyWith(
+                    color: ColorResources.textPrimary(context),
                     fontSize: Dimensions.fontSizeSmall)),
           ),
         ],
@@ -333,3 +325,4 @@ class WalletTransactionEntryCard extends StatelessWidget {
     );
   }
 }
+

@@ -6,6 +6,7 @@ import 'package:sixvalley_vendor_app/data/model/body/register_model.dart';
 import 'package:sixvalley_vendor_app/helper/email_checker.dart';
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
 import 'package:sixvalley_vendor_app/provider/auth_provider.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_app_bar.dart';
@@ -248,35 +249,64 @@ class _RegistrationScreenState extends State<RegistrationScreen>
           isBackButtonExist: true),
       body: Consumer<AuthProvider>(builder: (authContext, authProvider, _) {
         return Column(children: [
-          Center(
+          Container(
+            width: double.infinity,
+            color: ColorResources.surface(context),
+            padding: const EdgeInsets.fromLTRB(Dimensions.space16,
+                Dimensions.space12, Dimensions.space16, Dimensions.space12),
             child: Container(
-              width: MediaQuery.of(context).size.width,
-              color: Theme.of(context).cardColor,
+              height: 44,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: ColorResources.surfaceVariant(context),
+                borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+              ),
               child: TabBar(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: Dimensions.paddingSizeExtraLarge),
                 controller: _tabController,
-                labelColor: Theme.of(context).primaryColor,
-                unselectedLabelColor: Theme.of(context).hintColor,
-                indicatorColor: Theme.of(context).primaryColor,
-                indicatorWeight: 1,
+                labelColor: Colors.white,
+                unselectedLabelColor: ColorResources.textSecondary(context),
+                indicatorSize: TabBarIndicatorSize.tab,
+                dividerColor: Colors.transparent,
+                indicator: BoxDecoration(
+                  color: Theme.of(context).primaryColor,
+                  borderRadius: BorderRadius.circular(Dimensions.radiusMedium),
+                ),
                 unselectedLabelStyle: robotoRegular.copyWith(
                   fontSize: Dimensions.fontSizeDefault,
-                  fontWeight: FontWeight.w400,
                 ),
-                labelStyle: robotoRegular.copyWith(
+                labelStyle: robotoMedium.copyWith(
                   fontSize: Dimensions.fontSizeDefault,
-                  fontWeight: FontWeight.w700,
                 ),
                 tabs: [
-                  Tab(text: getTranslated("seller_info", context)),
-                  Tab(text: getTranslated("shop_info", context)),
+                  Tab(
+                      height: 36,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.person_outline_rounded, size: 18),
+                          const SizedBox(width: 6),
+                          Flexible(
+                              child: Text(
+                                  getTranslated("seller_info", context) ?? '',
+                                  overflow: TextOverflow.ellipsis)),
+                        ],
+                      )),
+                  Tab(
+                      height: 36,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.storefront_outlined, size: 18),
+                          const SizedBox(width: 6),
+                          Flexible(
+                              child: Text(
+                                  getTranslated("shop_info", context) ?? '',
+                                  overflow: TextOverflow.ellipsis)),
+                        ],
+                      )),
                 ],
               ),
             ),
-          ),
-          const SizedBox(
-            height: Dimensions.paddingSizeSmall,
           ),
           Expanded(
               child: TabBarView(
@@ -299,28 +329,36 @@ class _RegistrationScreenState extends State<RegistrationScreen>
               LinearPercentIndicator(
                 width: MediaQuery.of(context).size.width,
                 lineHeight: 4.0,
+                padding: EdgeInsets.zero,
+                barRadius: const Radius.circular(Dimensions.radiusPill),
                 percent: authProvider.selectionTabIndex == 1 ? 0.5 : 0.9,
-                backgroundColor: Theme.of(context).hintColor,
-                progressColor: Theme.of(context).colorScheme.onPrimary,
+                backgroundColor: ColorResources.border(context),
+                progressColor: Theme.of(context).primaryColor,
               ),
               if (authProvider.isLoading)
-                const Padding(
-                  padding: EdgeInsets.all(12.0),
-                  child: CircularProgressIndicator(),
+                Container(
+                  width: double.infinity,
+                  color: ColorResources.surface(context),
+                  padding: const EdgeInsets.symmetric(
+                      vertical: Dimensions.space12,
+                      horizontal: Dimensions.space16),
+                  child: CustomButton(
+                      btnTxt: '', isLoading: true, onTap: () {}),
                 )
               else
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
-                      vertical: Dimensions.paddingSizeSmall,
-                      horizontal: Dimensions.paddingSizeDefault),
+                      vertical: Dimensions.space12,
+                      horizontal: Dimensions.space16),
                   decoration:
-                      BoxDecoration(color: Theme.of(context).cardColor),
+                      BoxDecoration(color: ColorResources.surface(context)),
                   child: (authProvider.selectionTabIndex == 1)
                       ? SizedBox(
                           width: double.infinity,
                           child: CustomButton(
                             btnTxt: getTranslated('next', context),
+                            icon: Icons.arrow_forward_rounded,
                             onTap: () {
                               if (!_validateSellerInfoStep(
                                   context, authProvider)) {
@@ -339,8 +377,8 @@ class _RegistrationScreenState extends State<RegistrationScreen>
                               width: 120,
                               child: CustomButton(
                                 btnTxt: getTranslated('back', context),
-                                backgroundColor: Theme.of(context).hintColor,
-                                isColor: true,
+                                isOutlined: true,
+                                icon: Icons.arrow_back_rounded,
                                 onTap: () {
                                   _tabController!.animateTo(
                                       (_tabController!.index + 1) % 2);

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 
 class BookingStatusStyle {
   final String label;
@@ -74,27 +75,27 @@ class BookingStatusHelper {
       case 1:
         return BookingStatusStyle(
           label: 'Confirm',
-          color: Colors.green,
-          backgroundColor: Colors.green.withOpacity(0.12),
+          color: ColorResources.success,
+          backgroundColor: ColorResources.success.withOpacity(0.12),
         );
       case 2:
         return BookingStatusStyle(
           label: 'Completed',
-          color: Colors.blue,
-          backgroundColor: Colors.blue.withOpacity(0.12),
+          color: ColorResources.info,
+          backgroundColor: ColorResources.info.withOpacity(0.12),
         );
       case 3:
       case 4:
         return BookingStatusStyle(
           label: 'Cancelled',
-          color: Colors.red,
-          backgroundColor: Colors.red.withOpacity(0.12),
+          color: ColorResources.danger,
+          backgroundColor: ColorResources.danger.withOpacity(0.12),
         );
       default:
         return BookingStatusStyle(
           label: 'Pending',
-          color: Colors.orange,
-          backgroundColor: Colors.orange.withOpacity(0.12),
+          color: ColorResources.warning,
+          backgroundColor: ColorResources.warning.withOpacity(0.14),
         );
     }
   }

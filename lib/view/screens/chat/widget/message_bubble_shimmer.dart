@@ -19,8 +19,8 @@ class MessageBubbleShimmer extends StatelessWidget {
         children: [
           Flexible(
             child: Shimmer.fromColors(
-              baseColor: Colors.grey[300]!,
-              highlightColor: Colors.grey[100]!,
+              baseColor: ColorResources.shimmerBase(context),
+              highlightColor: ColorResources.shimmerHighlight(context),
               enabled: Provider.of<ChatProvider>(context).chatList == null,
               child: Container(
                 height: 30, width: MediaQuery.of(context).size.width,

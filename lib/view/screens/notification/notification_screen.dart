@@ -11,7 +11,7 @@ import 'package:sixvalley_vendor_app/utill/images.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_app_bar.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_image.dart';
-import 'package:sixvalley_vendor_app/view/base/custom_loader.dart';
+import 'package:sixvalley_vendor_app/view/base/app_loading.dart';
 import 'package:sixvalley_vendor_app/view/base/no_data_screen.dart';
 import 'package:sixvalley_vendor_app/view/base/paginated_list_view.dart';
 
@@ -55,17 +55,13 @@ class _NotificationScreenState extends State<NotificationScreen> {
       margin: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
       padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [primary, primary.withOpacity(0.85)],
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [ColorResources.brandPrimary, ColorResources.brandPrimaryDark],
         ),
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: primary.withOpacity(0.2),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
+        boxShadow: ThemeShadow.raised(context),
       ),
       child: Row(
         children: [
@@ -88,9 +84,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
               children: [
                 Text(
                   getTranslated('notifications', context) ?? 'Notifications',
-                  style: titilliumBold.copyWith(
+                  style: ubuntuTitle.copyWith(
                     color: Colors.white,
-                    fontSize: Dimensions.fontSizeLarge,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -134,7 +129,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
       body: Consumer<NotificationProvider>(
         builder: (context, provider, _) {
           if (provider.isLoading && provider.notificationList.isEmpty) {
-            return const Center(child: CustomLoader());
+            return const AppLoading();
           }
 
           if (provider.notificationList.isEmpty) {
@@ -147,7 +142,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 children: [
                   _buildSummaryHeader(provider),
                   SizedBox(height: MediaQuery.of(context).size.height * 0.12),
-                  const NoDataScreen(title: 'no_notification_found'),
+                  const NoDataScreen(
+                    title: 'no_notification_found',
+                    icon: Icons.notifications_none_rounded,
+                  ),
                 ],
               ),
             );
@@ -228,30 +226,28 @@ class _NotificationCard extends StatelessWidget {
     final primary = Theme.of(context).primaryColor;
     final description = item.plainDescription;
 
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
+        boxShadow: ThemeShadow.card(context),
+      ),
+      child: Material(
+      color: ColorResources.surface(context),
+      borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Container(
           decoration: BoxDecoration(
             color: item.isUnread
-                ? primary.withOpacity(0.03)
-                : Colors.white,
-            borderRadius: BorderRadius.circular(14),
+                ? primary.withOpacity(0.04)
+                : ColorResources.surface(context),
+            borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
             border: Border.all(
               color: item.isUnread
                   ? primary.withOpacity(0.22)
-                  : Colors.grey.withOpacity(0.14),
+                  : ColorResources.border(context),
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.04),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -304,7 +300,7 @@ class _NotificationCard extends StatelessWidget {
                                     item.title ?? 'Notification',
                                     style: robotoMedium.copyWith(
                                       fontSize: Dimensions.fontSizeDefault,
-                                      color: const Color(0xFF1A1A1A),
+                                      color: ColorResources.textPrimary(context),
                                     ),
                                   ),
                                 ),
@@ -346,7 +342,7 @@ class _NotificationCard extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: robotoRegular.copyWith(
                                   fontSize: Dimensions.fontSizeSmall,
-                                  color: Theme.of(context).hintColor,
+                                  color: ColorResources.textSecondary(context),
                                   height: 1.45,
                                 ),
                               ),
@@ -358,14 +354,13 @@ class _NotificationCard extends StatelessWidget {
                                   Icon(
                                     Icons.access_time,
                                     size: 14,
-                                    color: Theme.of(context).hintColor,
+                                    color: ColorResources.textSecondary(context),
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
                                     dateText,
-                                    style: robotoRegular.copyWith(
-                                      fontSize: Dimensions.fontSizeExtraSmall,
-                                      color: Theme.of(context).hintColor,
+                                    style: ubuntuCaption.copyWith(
+                                      color: ColorResources.textSecondary(context),
                                     ),
                                   ),
                                 ],
@@ -381,6 +376,7 @@ class _NotificationCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

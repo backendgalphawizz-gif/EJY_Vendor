@@ -4,9 +4,11 @@ import 'package:provider/provider.dart';
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
 import 'package:sixvalley_vendor_app/provider/splash_provider.dart';
 import 'package:sixvalley_vendor_app/utill/app_constants.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/images.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
+import 'package:sixvalley_vendor_app/view/base/app_loading.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_app_bar.dart';
 import 'package:sixvalley_vendor_app/view/base/no_data_screen.dart';
 
@@ -40,7 +42,7 @@ class _ConfigPrivacyPolicyScreenState extends State<ConfigPrivacyPolicyScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: ColorResources.getHomeBg(context),
       body: Column(
         children: [
           CustomAppBar(
@@ -50,40 +52,38 @@ class _ConfigPrivacyPolicyScreenState extends State<ConfigPrivacyPolicyScreen> {
             child: Consumer<SplashProvider>(
               builder: (context, splash, _) {
                 if (_isLoading && splash.configModel == null) {
-                  return Center(
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        Theme.of(context).primaryColor,
-                      ),
-                    ),
-                  );
+                  return const AppLoading();
                 }
 
                 final content = splash.configModel?.privacyPolicy?.trim();
                 if (content == null || content.isEmpty) {
-                  return const NoDataScreen();
+                  return const NoDataScreen(icon: Icons.privacy_tip_outlined);
                 }
 
                 return SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+                  padding: const EdgeInsets.all(Dimensions.space16),
+                  child: Center(
+                    child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.all(
-                            Dimensions.paddingSizeDefault),
+                        padding: const EdgeInsets.all(Dimensions.space16),
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                             colors: [
-                              Theme.of(context).primaryColor,
-                              Theme.of(context)
-                                  .primaryColor
-                                  .withOpacity(0.85),
+                              ColorResources.brandPrimary,
+                              ColorResources.brandPrimaryDark,
                             ],
                           ),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius:
+                              BorderRadius.circular(Dimensions.radiusLarge),
+                          boxShadow: ThemeShadow.raised(context),
                         ),
                         child: Row(
                           children: [
@@ -108,9 +108,8 @@ class _ConfigPrivacyPolicyScreenState extends State<ConfigPrivacyPolicyScreen> {
                                   Text(
                                     getTranslated('privacy_policy', context) ??
                                         'Privacy Policy',
-                                    style: titilliumBold.copyWith(
+                                    style: ubuntuTitle.copyWith(
                                       color: Colors.white,
-                                      fontSize: Dimensions.fontSizeLarge,
                                     ),
                                   ),
                                   const SizedBox(
@@ -128,21 +127,17 @@ class _ConfigPrivacyPolicyScreenState extends State<ConfigPrivacyPolicyScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: Dimensions.paddingSizeDefault),
+                      const SizedBox(height: Dimensions.space16),
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.all(
-                            Dimensions.paddingSizeDefault),
+                        padding: const EdgeInsets.all(Dimensions.space16),
                         decoration: BoxDecoration(
-                          color: Theme.of(context).cardColor,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
+                          color: ColorResources.surface(context),
+                          borderRadius:
+                              BorderRadius.circular(Dimensions.radiusLarge),
+                          border:
+                              Border.all(color: ColorResources.border(context)),
+                          boxShadow: ThemeShadow.card(context),
                         ),
                         child: Html(
                           data: content,
@@ -152,7 +147,7 @@ class _ConfigPrivacyPolicyScreenState extends State<ConfigPrivacyPolicyScreen> {
                               padding: HtmlPaddings.zero,
                               fontSize: FontSize(Dimensions.fontSizeDefault),
                               lineHeight: const LineHeight(1.6),
-                              color: Theme.of(context).textTheme.bodyLarge?.color,
+                              color: ColorResources.textPrimary(context),
                             ),
                             'p': Style(
                               margin: Margins.only(bottom: 12),
@@ -168,6 +163,8 @@ class _ConfigPrivacyPolicyScreenState extends State<ConfigPrivacyPolicyScreen> {
                         ),
                       ),
                     ],
+                  ),
+                    ),
                   ),
                 );
               },

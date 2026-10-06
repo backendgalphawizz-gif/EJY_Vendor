@@ -6,6 +6,7 @@ import 'package:sixvalley_vendor_app/view/screens/wallettransaction/walletaddtra
 
 import '../../../localization/language_constrants.dart';
 import '../../../provider/auth_provider.dart';
+import '../../../utill/color_resources.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
 import '../../base/custom_app_bar.dart';
@@ -48,42 +49,53 @@ class _WalletTransactionTabState extends State<WalletTransactionTab>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ColorResources.getHomeBg(context),
       appBar: CustomAppBar(
           title: getTranslated('transactions', context), isAction: true),
       body: Column(
         children: [
-          Center(
-            child: Container(
-              width: MediaQuery.of(context).size.width,
-              color: Theme.of(context).cardColor,
-              child: TabBar(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: Dimensions.paddingSizeExtraLarge),
-                controller: _tabController,
-                labelColor: Theme.of(context).primaryColor,
-                unselectedLabelColor: Theme.of(context).hintColor,
-                indicatorColor: Theme.of(context).primaryColor,
-                indicatorWeight: 1,
-                unselectedLabelStyle: robotoRegular.copyWith(
-                  fontSize: Dimensions.fontSizeDefault,
-                  fontWeight: FontWeight.w400,
+          Container(
+            width: double.infinity,
+            color: ColorResources.surface(context),
+            padding: const EdgeInsets.fromLTRB(Dimensions.space16,
+                Dimensions.space12, Dimensions.space16, Dimensions.space12),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Container(
+                  padding: const EdgeInsets.all(Dimensions.space4),
+                  decoration: BoxDecoration(
+                    color: ColorResources.surfaceVariant(context),
+                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                  ),
+                  child: TabBar(
+                    controller: _tabController,
+                    labelColor: Colors.white,
+                    unselectedLabelColor: ColorResources.textSecondary(context),
+                    indicator: BoxDecoration(
+                      color: Theme.of(context).primaryColor,
+                      borderRadius: BorderRadius.circular(Dimensions.radiusMedium),
+                    ),
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    dividerColor: Colors.transparent,
+                    unselectedLabelStyle: robotoRegular.copyWith(
+                      fontSize: Dimensions.fontSizeDefault,
+                    ),
+                    labelStyle: robotoMedium.copyWith(
+                      fontSize: Dimensions.fontSizeDefault,
+                    ),
+                    physics: const ScrollPhysics(),
+                    tabs: const [
+                      Tab(height: 36, text: "Wallet"),
+                      Tab(height: 36, text: "Withdrawal"),
+                      Tab(height: 36, text: "Earning Bonus"),
+                    ],
+                  ),
                 ),
-                labelStyle: robotoRegular.copyWith(
-                  fontSize: Dimensions.fontSizeDefault,
-                  fontWeight: FontWeight.w700,
-                ),
-                physics: ScrollPhysics(),
-                tabs: [
-                  Tab(text: "Wallet"),
-                  Tab(text: "Withdrawal"),
-                  Tab(text: "Earning Bonus"),
-                ],
               ),
             ),
           ),
-          const SizedBox(
-            height: Dimensions.paddingSizeSmall,
-          ),
+          Divider(height: 1, color: ColorResources.border(context)),
           Expanded(
               child: TabBarView(
             controller: _tabController,

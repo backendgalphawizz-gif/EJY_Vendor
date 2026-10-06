@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
+import 'package:sixvalley_vendor_app/utill/dimensions.dart';
+import 'package:sixvalley_vendor_app/utill/styles.dart';
+import 'package:sixvalley_vendor_app/view/base/custom_button.dart';
 
 class AddMoneyDialog extends StatefulWidget {
   const AddMoneyDialog({Key? key}) : super(key: key);
@@ -29,25 +33,78 @@ class _AddMoneyDialogState extends State<AddMoneyDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Add Money to Wallet'),
-      content: TextField(
-        controller: _controller,
-        keyboardType: TextInputType.number,
-        autofocus: true,
-        decoration: const InputDecoration(labelText: 'Enter amount'),
-        onSubmitted: (_) => _submit(),
+    return Dialog(
+      backgroundColor: ColorResources.surface(context),
+      insetPadding: const EdgeInsets.all(Dimensions.space24),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Dimensions.radiusExtraLarge)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(Dimensions.space24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: ColorResources.primaryTint(context),
+                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                    ),
+                    child: Icon(Icons.account_balance_wallet_outlined,
+                        color: Theme.of(context).primaryColor),
+                  ),
+                  const SizedBox(width: Dimensions.space12),
+                  Expanded(
+                    child: Text('Add Money to Wallet',
+                        style: ubuntuTitle.copyWith(
+                            color: ColorResources.textPrimary(context))),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Dimensions.space20),
+              TextField(
+                controller: _controller,
+                keyboardType: TextInputType.number,
+                autofocus: true,
+                style: ubuntuHeading.copyWith(
+                    color: ColorResources.textPrimary(context)),
+                decoration: InputDecoration(
+                  labelText: 'Enter amount',
+                  prefixIcon: Icon(Icons.payments_outlined,
+                      color: ColorResources.textSecondary(context)),
+                ),
+                onSubmitted: (_) => _submit(),
+              ),
+              const SizedBox(height: Dimensions.space24),
+              Row(
+                children: [
+                  Expanded(
+                    child: CustomButton(
+                      btnTxt: 'Cancel',
+                      isOutlined: true,
+                      backgroundColor: ColorResources.textSecondary(context),
+                      onTap: () => Navigator.of(context).pop(),
+                    ),
+                  ),
+                  const SizedBox(width: Dimensions.space12),
+                  Expanded(
+                    child: CustomButton(
+                      btnTxt: 'Add',
+                      icon: Icons.add_rounded,
+                      onTap: _submit,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        ElevatedButton(
-          onPressed: _submit,
-          child: const Text('Add'),
-        ),
-      ],
     );
   }
 }

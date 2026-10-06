@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
 
@@ -74,22 +75,40 @@ class _OtpResendTimerState extends State<OtpResendTimer> {
       children: [
         Text(
           getTranslated('i_didnt_receive_the_code', context) ?? '',
-          style: robotoRegular,
+          style: robotoRegular.copyWith(
+              color: ColorResources.textSecondary(context)),
         ),
+        const SizedBox(height: Dimensions.space4),
         InkWell(
           onTap: canResend ? () => widget.onResend?.call() : null,
+          borderRadius: BorderRadius.circular(Dimensions.radiusPill),
           child: Padding(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-            child: Text(
-              _remainingSeconds > 0
-                  ? 'Resend OTP in ${_remainingSeconds}s'
-                  : getTranslated('resend_code', context) ?? 'Resend OTP',
-              style: robotoMedium.copyWith(
-                color: _remainingSeconds > 0
-                    ? Theme.of(context).hintColor
-                    : Theme.of(context).primaryColor,
-                decoration: TextDecoration.underline,
-              ),
+            padding: const EdgeInsets.symmetric(
+                horizontal: Dimensions.space12, vertical: Dimensions.space8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  _remainingSeconds > 0
+                      ? Icons.timer_outlined
+                      : Icons.refresh_rounded,
+                  size: 16,
+                  color: _remainingSeconds > 0
+                      ? ColorResources.textSecondary(context)
+                      : Theme.of(context).primaryColor,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  _remainingSeconds > 0
+                      ? 'Resend OTP in ${_remainingSeconds}s'
+                      : getTranslated('resend_code', context) ?? 'Resend OTP',
+                  style: robotoMedium.copyWith(
+                    color: _remainingSeconds > 0
+                        ? ColorResources.textSecondary(context)
+                        : Theme.of(context).primaryColor,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

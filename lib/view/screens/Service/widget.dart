@@ -32,7 +32,8 @@ Widget text(
     softWrap: true,
     overflow: overFlow ? TextOverflow.ellipsis : TextOverflow.clip,
     style: TextStyle(
-        fontFamily: fontFamily,
+        fontFamily: 'Ubuntu',
+        fontWeight: _weightFor(fontFamily),
         fontSize: fontSize,
         color: textColor,
         height: 1.5,
@@ -40,6 +41,18 @@ Widget text(
         decoration:
             decoration ? TextDecoration.underline : TextDecoration.none),
   );
+}
+
+FontWeight _weightFor(dynamic legacyFamily) {
+  switch (legacyFamily) {
+    case fontMedium:
+      return FontWeight.w500;
+    case fontSemibold:
+    case fontBold:
+      return FontWeight.w600;
+    default:
+      return FontWeight.w400;
+  }
 }
 
 BoxDecoration boxDecoration(

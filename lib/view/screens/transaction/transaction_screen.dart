@@ -5,6 +5,7 @@ import 'package:sixvalley_vendor_app/provider/transaction_provider.dart';
 import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
+import 'package:sixvalley_vendor_app/view/base/app_loading.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_app_bar.dart';
 import 'package:sixvalley_vendor_app/view/base/no_data_screen.dart';
 import 'package:sixvalley_vendor_app/view/screens/transaction/widget/transaction_widget.dart';
@@ -38,6 +39,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ColorResources.getHomeBg(context),
       // appBar: CustomAppBar(
       //     title: getTranslated('transactions', context), isAction: true),
       body: Consumer<TransactionProvider>(
@@ -45,9 +47,10 @@ class _TransactionScreenState extends State<TransactionScreen> {
         return Column(
           children: [
             SizedBox(
-                height: 65,
+                height: 64,
                 child: ListView(
                   shrinkWrap: true,
+                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.space8),
                   scrollDirection: Axis.horizontal,
                   children: const [
                     TransactionTypeButton(text: 'all', index: 0),
@@ -65,11 +68,8 @@ class _TransactionScreenState extends State<TransactionScreen> {
                           itemBuilder: (context, index) => TransactionWidget(
                               transactionModel:
                                   transactionProvider.transactionList![index]))
-                      : const NoDataScreen()
-                  : Center(
-                      child: CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                              Theme.of(context).primaryColor))),
+                      : const NoDataScreen(icon: Icons.receipt_long_outlined)
+                  : const AppLoading(),
             ),
           ],
         );
@@ -93,40 +93,38 @@ class TransactionTypeButton extends StatelessWidget {
       color: Colors.transparent,
       child: Padding(
         padding: const EdgeInsets.symmetric(
-            horizontal: Dimensions.paddingSizeExtraSmall,
-            vertical: Dimensions.paddingSizeMedium),
+            horizontal: Dimensions.space4,
+            vertical: Dimensions.space12),
         child: InkWell(
+          borderRadius: BorderRadius.circular(Dimensions.radiusPill),
           onTap: () {
             Provider.of<TransactionProvider>(context, listen: false)
                 .setIndex(context, index);
           },
           child: Consumer<TransactionProvider>(
             builder: (context, transactionProvider, child) {
-              return Container(
-                height: 45,
+              final bool selected = transactionProvider.transactionTypeIndex == index;
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: Dimensions.paddingSizeLarge,
+                  horizontal: Dimensions.space20,
                 ),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: transactionProvider.transactionTypeIndex == index
+                  color: selected
                       ? Theme.of(context).primaryColor
-                      : ColorResources.getButtonHintColor(context),
-                  borderRadius:
-                      BorderRadius.circular(Dimensions.paddingSizeLarge),
+                      : ColorResources.surface(context),
+                  borderRadius: BorderRadius.circular(Dimensions.radiusPill),
+                  border: Border.all(
+                      color: selected
+                          ? Theme.of(context).primaryColor
+                          : ColorResources.border(context)),
                 ),
-                child: Text(getTranslated(text, context)!,
-                    style: transactionProvider.transactionTypeIndex == index
-                        ? titilliumBold.copyWith(
-                            color: transactionProvider.transactionTypeIndex ==
-                                    index
-                                ? ColorResources.getWhite(context)
-                                : ColorResources.getTextColor(context))
-                        : robotoRegular.copyWith(
-                            color: transactionProvider.transactionTypeIndex ==
-                                    index
-                                ? ColorResources.getWhite(context)
-                                : ColorResources.getTextColor(context))),
+                child: Text(getTranslated(text, context) ?? text,
+                    style: (selected ? robotoMedium : robotoRegular).copyWith(
+                        color: selected
+                            ? Colors.white
+                            : ColorResources.textPrimary(context))),
               );
             },
           ),

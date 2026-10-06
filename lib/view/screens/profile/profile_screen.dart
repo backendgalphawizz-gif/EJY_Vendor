@@ -3,9 +3,7 @@ import 'package:dotted_border/dotted_border.dart';
 import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:map_location_picker/map_location_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:sixvalley_vendor_app/data/model/body/seller_body.dart';
 import 'package:sixvalley_vendor_app/data/model/response/response_model.dart';
@@ -22,10 +20,13 @@ import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/images.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
+import 'package:sixvalley_vendor_app/view/base/app_loading.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_app_bar.dart';
+import 'package:sixvalley_vendor_app/view/base/no_data_screen.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_button.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_image.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_snackbar.dart';
+import 'package:sixvalley_vendor_app/view/base/location_picker_screen.dart';
 import 'package:sixvalley_vendor_app/view/base/textfeild/custom_text_feild.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -458,23 +459,38 @@ class ProfileScreenState extends State<ProfileScreen> {
           shopUpdateResponse.message != null) {
         showCustomSnackBar(shopUpdateResponse.message!, context);
       }
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(getTranslated('updated_successfully', context)!),
-          backgroundColor: Colors.green));
+      showCustomSnackBar(
+          getTranslated('updated_successfully', context)!, context,
+          isError: false);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(response.message ?? 'Update failed'),
-          backgroundColor: Colors.red));
+      showCustomSnackBar(response.message ?? 'Update failed', context);
     }
   }
 
   Widget _sectionLabel(String label) {
     return Padding(
       padding: const EdgeInsets.only(
-        bottom: Dimensions.paddingSizeSmall,
-        top: Dimensions.paddingSizeSmall,
+        bottom: Dimensions.space12,
+        top: Dimensions.space12,
       ),
-      child: Text(label, style: robotoMedium),
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 18,
+            decoration: BoxDecoration(
+              color: Theme.of(context).primaryColor,
+              borderRadius: BorderRadius.circular(Dimensions.radiusPill),
+            ),
+          ),
+          const SizedBox(width: Dimensions.space8),
+          Expanded(
+            child: Text(label,
+                style: ubuntuTitle.copyWith(
+                    fontSize: 15, color: ColorResources.textPrimary(context))),
+          ),
+        ],
+      ),
     );
   }
 
@@ -484,30 +500,67 @@ class ProfileScreenState extends State<ProfileScreen> {
     required VoidCallback onTap,
     Widget? child,
   }) {
+    final bool isBanner = ratio == '3:1';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: robotoRegular),
-        const SizedBox(height: 4),
-        Text('($ratio)', style: robotoRegular.copyWith(fontSize: 12)),
-        const SizedBox(height: Dimensions.paddingSizeSmall),
+        Row(
+          children: [
+            Expanded(
+              child: Text(label,
+                  style: robotoMedium.copyWith(
+                      color: ColorResources.textPrimary(context))),
+            ),
+            Text('Ratio $ratio',
+                style: ubuntuCaption.copyWith(
+                    color: ColorResources.textSecondary(context))),
+          ],
+        ),
+        const SizedBox(height: Dimensions.space8),
         Align(
           alignment: Alignment.centerLeft,
           child: DottedBorder(
-            dashPattern: const [10, 5],
-            color: Theme.of(context).hintColor,
+            dashPattern: const [8, 4],
+            color: Theme.of(context).hintColor.withOpacity(.6),
             borderType: BorderType.RRect,
-            radius: const Radius.circular(Dimensions.paddingSizeSmall),
-            child: InkWell(
-              onTap: onTap,
-              child: SizedBox(
-                width: ratio == '3:1' ? 220 : 130,
-                height: ratio == '3:1' ? 73 : 130,
-                child: child ??
-                    Center(
-                      child: Icon(Icons.add_a_photo_outlined,
-                          color: Theme.of(context).hintColor),
+            radius: const Radius.circular(Dimensions.radiusDefault),
+            padding: EdgeInsets.zero,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+              child: Material(
+                color: ColorResources.surfaceVariant(context),
+                child: InkWell(
+                  onTap: onTap,
+                  child: SizedBox(
+                    width: isBanner ? double.infinity : 130,
+                    child: AspectRatio(
+                      aspectRatio: isBanner ? 3 : 1,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          child ??
+                              Center(
+                                child: Icon(Icons.add_a_photo_outlined,
+                                    color: Theme.of(context).primaryColor),
+                              ),
+                          Positioned(
+                            right: 6,
+                            bottom: 6,
+                            child: Container(
+                              padding: const EdgeInsets.all(5),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).primaryColor,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.edit_rounded,
+                                  size: 13, color: Colors.white),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -517,73 +570,57 @@ class ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildAddressField() {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: Colors.grey.withOpacity(0.3)),
-      ),
-      child: TextFormField(
-        readOnly: true,
-        onTap: _openMapPicker,
-        controller: shopAddressController,
-        decoration: InputDecoration(
-          hintText: 'Shop Address',
-          prefixIcon: Icon(Icons.location_on_outlined,
-              color: Theme.of(context).primaryColor),
-          focusedBorder: OutlineInputBorder(
-            borderSide: BorderSide(color: Theme.of(context).primaryColor),
-          ),
-          border: InputBorder.none,
-          contentPadding:
-              const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-          hintStyle:
-              titilliumRegular.copyWith(color: Theme.of(context).hintColor),
+    final OutlineInputBorder outline = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+      borderSide: BorderSide(color: ColorResources.border(context)),
+    );
+    return TextFormField(
+      readOnly: true,
+      onTap: _openMapPicker,
+      controller: shopAddressController,
+      minLines: 1,
+      maxLines: 3,
+      style: robotoRegular.copyWith(
+          fontSize: 15, color: ColorResources.textPrimary(context)),
+      decoration: InputDecoration(
+        hintText: 'Shop Address',
+        filled: true,
+        fillColor: Theme.of(context).highlightColor,
+        prefixIcon: Icon(Icons.location_on_outlined,
+            color: Theme.of(context).primaryColor, size: 20),
+        suffixIcon: Icon(Icons.map_outlined,
+            color: ColorResources.textSecondary(context), size: 20),
+        border: outline,
+        enabledBorder: outline,
+        focusedBorder: outline.copyWith(
+          borderSide:
+              BorderSide(color: Theme.of(context).primaryColor, width: 1.5),
         ),
+        contentPadding:
+            const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
+        hintStyle:
+            robotoRegular.copyWith(color: Theme.of(context).hintColor),
       ),
     );
   }
 
-  void _openMapPicker() {
-    Navigator.push(
+  Future<void> _openMapPicker() async {
+    FocusScope.of(context).unfocus();
+    final result = await LocationPickerScreen.open(
       context,
-      MaterialPageRoute(
-        builder: (context) => MapLocationPicker(
-          config: MapLocationPickerConfig(
-            apiKey: Platform.isAndroid
-                ? "AIzaSyBWG0ZCi63QT7H6rDeP7FUTxP12GHhwrZM"
-                : "AIzaSyBWG0ZCi63QT7H6rDeP7FUTxP12GHhwrZM",
-            initialPosition: LatLng(
-              double.tryParse(lat ?? '') ?? 0.0,
-              double.tryParse(long ?? '') ?? 0.0,
-            ),
-            onNext: (result) {
-              if (result != null) {
-                for (var component in result.addressComponents!) {
-                  if (component.types
-                      .contains('administrative_area_level_1')) {
-                    stateController.text = component.longName;
-                  } else if (component.types.contains('locality')) {
-                    cityController.text = component.longName;
-                  } else if (component.types.contains('sublocality_level_1') ||
-                      component.types.contains('neighborhood')) {
-                    areaController.text = component.longName;
-                  } else if (component.types.contains('postal_code')) {
-                    zipCodeController.text = component.longName;
-                  }
-                }
-                setState(() {
-                  shopAddressController.text =
-                      result.formattedAddress.toString();
-                  lat = result.geometry?.location.lat.toString();
-                  long = result.geometry?.location.lng.toString();
-                });
-                Navigator.of(context).pop();
-              }
-            },
-          ),
-        ),
-      ),
+      latitude: double.tryParse(lat ?? ''),
+      longitude: double.tryParse(long ?? ''),
     );
+    if (result == null || !mounted) return;
+    setState(() {
+      if (result.state.isNotEmpty) stateController.text = result.state;
+      if (result.city.isNotEmpty) cityController.text = result.city;
+      if (result.area.isNotEmpty) areaController.text = result.area;
+      if (result.zipCode.isNotEmpty) zipCodeController.text = result.zipCode;
+      shopAddressController.text = result.address;
+      lat = result.latitude.toString();
+      long = result.longitude.toString();
+    });
   }
 
   @override
@@ -599,13 +636,14 @@ class ProfileScreenState extends State<ProfileScreen> {
       ),
       resizeToAvoidBottomInset: true,
       body: _pageLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const AppLoading()
           : Consumer2<ProfileProvider, ShopProvider>(
               builder: (context, profile, shop, _) {
                 if (profile.userInfoModel == null) {
-                  return Center(
-                    child: Text(getTranslated('no_data_found', context) ??
-                        'No profile data'),
+                  return NoDataScreen(
+                    message: getTranslated('no_data_found', context) ??
+                        'No profile data',
+                    icon: Icons.person_off_outlined,
                   );
                 }
 
@@ -626,7 +664,10 @@ class ProfileScreenState extends State<ProfileScreen> {
                     _kycImageUrl(_existingPanUrl, imageBase?.sellerImageUrl);
 
                 return SingleChildScrollView(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+                  padding: const EdgeInsets.all(Dimensions.space16),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -635,7 +676,15 @@ class ProfileScreenState extends State<ProfileScreen> {
                         child: Stack(
                           clipBehavior: Clip.none,
                           children: [
-                            ClipRRect(
+                            Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                    color: ColorResources.surface(context),
+                                    width: 3),
+                                boxShadow: ThemeShadow.raised(context),
+                              ),
+                              child: ClipRRect(
                               borderRadius: BorderRadius.circular(50),
                               child: profileFile != null
                                   ? Image.file(profileFile!,
@@ -650,6 +699,7 @@ class ProfileScreenState extends State<ProfileScreen> {
                                       : Image.asset(Images.cameraPlaceholder,
                                           width: 100, height: 100, scale: 3),
                             ),
+                            ),
                             Positioned(
                               bottom: 0,
                               right: 0,
@@ -661,7 +711,9 @@ class ProfileScreenState extends State<ProfileScreen> {
                                   decoration: BoxDecoration(
                                     color: Theme.of(context).primaryColor,
                                     shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white),
+                                    border: Border.all(
+                                        color: ColorResources.surface(context),
+                                        width: 2),
                                   ),
                                   child: const Icon(Icons.camera_alt_outlined,
                                       color: Colors.white, size: 18),
@@ -798,13 +850,13 @@ class ProfileScreenState extends State<ProfileScreen> {
                         onTap: () => _pickImage('shopBanner'),
                         child: shopBannerFile != null
                             ? Image.file(File(shopBannerFile!.path),
-                                fit: BoxFit.cover, width: 220, height: 73)
+                                fit: BoxFit.cover, width: double.infinity, height: double.infinity)
                             : shopBannerUrl != null
                                 ? CustomImage(
                                     image: shopBannerUrl,
                                     fit: BoxFit.cover,
-                                    width: 220,
-                                    height: 73,
+                                    width: double.infinity,
+                                    height: double.infinity,
                                   )
                                 : null,
                       ),
@@ -815,13 +867,13 @@ class ProfileScreenState extends State<ProfileScreen> {
                         onTap: () => _pickImage('secondaryBanner'),
                         child: secondaryBannerFile != null
                             ? Image.file(File(secondaryBannerFile!.path),
-                                fit: BoxFit.cover, width: 220, height: 73)
+                                fit: BoxFit.cover, width: double.infinity, height: double.infinity)
                             : secondaryBannerUrl != null
                                 ? CustomImage(
                                     image: secondaryBannerUrl,
                                     fit: BoxFit.cover,
-                                    width: 220,
-                                    height: 73,
+                                    width: double.infinity,
+                                    height: double.infinity,
                                   )
                                 : null,
                       ),
@@ -883,8 +935,10 @@ class ProfileScreenState extends State<ProfileScreen> {
                                 : Image.asset(Images.cameraPlaceholder,
                                     scale: 3),
                       ),
-                      const SizedBox(height: 100),
+                      const SizedBox(height: Dimensions.space32),
                     ],
+                  ),
+                    ),
                   ),
                 );
               },
@@ -895,31 +949,21 @@ class ProfileScreenState extends State<ProfileScreen> {
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(
-                horizontal: Dimensions.paddingSizeDefault,
-                vertical: Dimensions.paddingSizeSmall,
+                horizontal: Dimensions.space16,
+                vertical: Dimensions.space12,
               ),
               decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                boxShadow: [
-                  BoxShadow(
-                    color: Theme.of(context).primaryColor.withOpacity(.125),
-                    spreadRadius: 1,
-                    blurRadius: 5,
-                    offset: const Offset(0, -2),
-                  ),
-                ],
+                color: ColorResources.surface(context),
+                border: Border(
+                    top: BorderSide(color: ColorResources.border(context))),
               ),
               child: profile.isLoading
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: Center(child: CircularProgressIndicator()),
-                    )
+                  ? CustomButton(btnTxt: '', isLoading: true, onTap: () {})
                   : SizedBox(
                       width: double.infinity,
-                      height: 48,
                       child: CustomButton(
-                        borderRadius: 10,
                         backgroundColor: Theme.of(context).primaryColor,
+                        icon: Icons.check_rounded,
                         onTap: () => _updateUserAccount(),
                         btnTxt: getTranslated('update_profile', context),
                       ),

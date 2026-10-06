@@ -990,20 +990,22 @@ import 'package:sixvalley_vendor_app/data/model/response/manage_service_model.da
 import 'package:sixvalley_vendor_app/helper/price_converter.dart';
 import 'package:sixvalley_vendor_app/provider/splash_provider.dart';
 import 'package:sixvalley_vendor_app/utill/app_constants.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/images.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
+import 'package:sixvalley_vendor_app/view/base/app_loading.dart';
+import 'package:sixvalley_vendor_app/view/base/custom_button.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_image.dart';
+import 'package:sixvalley_vendor_app/view/base/no_data_screen.dart';
 import 'package:sixvalley_vendor_app/view/screens/Service/AddService.dart';
 import 'package:sixvalley_vendor_app/view/screens/Service/RemoveServiceModel.dart';
 import 'package:sixvalley_vendor_app/view/screens/Service/colors.dart';
-import 'package:sixvalley_vendor_app/view/screens/Service/dialog_button.dart';
 import 'package:sixvalley_vendor_app/view/screens/Service/editService.dart';
 import 'package:sixvalley_vendor_app/view/screens/Service/service_order_summary_widget.dart';
 import 'package:sixvalley_vendor_app/view/screens/Service/vendor_service_model.dart';
 import 'package:sixvalley_vendor_app/view/screens/Subcriptionplans/app_token_data.dart';
 import 'package:sixvalley_vendor_app/view/screens/Subcriptionplans/utility_hlepar.dart';
-import 'package:sizer/sizer.dart';
 import 'package:http/http.dart' as http;
 import '../../../localization/language_constrants.dart';
 import '../../base/custom_app_bar.dart';
@@ -1086,7 +1088,7 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
 
     Widget buildImage() {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
         child: SizedBox(
           width: imageSize,
           height: imageSize,
@@ -1115,8 +1117,8 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
           Expanded(
             child: Text(
               service.name ?? 'Service',
-              style: robotoMedium.copyWith(
-                fontSize: Dimensions.fontSizeLarge,
+              style: ubuntuTitle.copyWith(
+                color: ColorResources.textPrimary(context),
               ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -1128,16 +1130,18 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
                 color: Colors.amber.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(Dimensions.radiusPill),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.star, color: Colors.amber, size: 14),
+                  const Icon(Icons.star_rounded, color: Colors.amber, size: 14),
                   const SizedBox(width: 2),
                   Text(
                     _serviceRatingLabel(service)!,
-                    style: robotoRegular.copyWith(fontSize: 12),
+                    style: robotoMedium.copyWith(
+                        fontSize: 12,
+                        color: ColorResources.textPrimary(context)),
                   ),
                 ],
               ),
@@ -1165,7 +1169,7 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
                   '${getTranslated('price', context) ?? 'Price'}: ',
                   style: robotoRegular.copyWith(
                     fontSize: Dimensions.fontSizeSmall,
-                    color: Theme.of(context).hintColor,
+                    color: ColorResources.textSecondary(context),
                   ),
                 ),
                 Text(
@@ -1187,7 +1191,7 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
                     PriceConverter.convertPrice(context, price),
                     style: robotoRegular.copyWith(
                       fontSize: Dimensions.fontSizeSmall,
-                      color: Theme.of(context).hintColor,
+                      color: ColorResources.textSecondary(context),
                       decoration: TextDecoration.lineThrough,
                     ),
                   ),
@@ -1200,8 +1204,11 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
     }
 
     return Padding(
-      padding: EdgeInsets.all(
-        screenWidth < 400 ? Dimensions.paddingSizeSmall : 12,
+      padding: EdgeInsets.fromLTRB(
+        screenWidth < 400 ? Dimensions.space12 : Dimensions.space16,
+        screenWidth < 400 ? Dimensions.space12 : Dimensions.space16,
+        screenWidth < 400 ? Dimensions.space12 : Dimensions.space16,
+        0,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1231,6 +1238,7 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
                   '${getTranslated('description', context) ?? 'Description'} : ',
                   style: robotoMedium.copyWith(
                     fontSize: Dimensions.fontSizeSmall,
+                    color: ColorResources.textPrimary(context),
                   ),
                 ),
                 Expanded(
@@ -1247,11 +1255,11 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
               '(${service.discountType ?? ''})',
               style: robotoRegular.copyWith(
                 fontSize: Dimensions.fontSizeSmall,
-                color: Theme.of(context).hintColor,
+                color: ColorResources.success,
               ),
             ),
           ],
-          const SizedBox(height: Dimensions.paddingSizeDefault),
+          const SizedBox(height: Dimensions.space16),
           // ServiceOrderSummaryWidget(
           //   summary: service.orderSummaryPreview,
           //   showCoupon: false,
@@ -1304,11 +1312,12 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ColorResources.getHomeBg(context),
       appBar: CustomAppBar(
         title: getTranslated('Manage_Services', context),
         isBackButtonExist: true,
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
           // ! uncomment
           Navigator.push(
@@ -1322,569 +1331,286 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
             });
           });
         },
-        child: Icon(Icons.add, color: Colors.white),
-        backgroundColor: Color(0xffFF3030),
+        icon: const Icon(Icons.add_rounded, color: Colors.white),
+        label: Text('Add Service',
+            style: robotoMedium.copyWith(color: Colors.white)),
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: RefreshIndicator(
-            onRefresh: _refresh,
-            child: AnimatedContainer(
-              duration: Duration(milliseconds: 1000),
-              curve: Curves.easeInOut,
-              width: 100.w,
-              // decoration: BoxDecoration(
-              //   gradient: RadialGradient(
-              //     center: Alignment(0.0, -0.5),
-              //     colors: [
-              //       AppColor().colorBg1(),
-              //       AppColor().colorBg1(),
-              //     ],
-              //     radius: 0.8,
-              //   ),
-              // ),
-              padding: MediaQuery.of(context).viewInsets,
-              child: Column(
+        child: RefreshIndicator(
+          onRefresh: _refresh,
+          color: Theme.of(context).primaryColor,
+          child: isLoading == true
+              ? ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: const [
+                    SizedBox(height: 120),
+                    AppLoading(message: 'Loading services...'),
+                  ],
+                )
+              : manageServiceList.length == 0
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: const [
+                        SizedBox(height: 80),
+                        NoDataScreen(
+                          message: 'No service to show',
+                          icon: Icons.home_repair_service_outlined,
+                          subtitle: 'Tap "Add Service" to create your first service.',
+                        ),
+                      ],
+                    )
+                  : ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(0, Dimensions.space12, 0, 96),
+                      itemCount: manageServiceList.length,
+                      itemBuilder: (context, index) => Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 720),
+                          child: _buildServiceCard(index),
+                        ),
+                      ),
+                    ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildServiceCard(int index) {
+    final ManageServiceModel service = manageServiceList[index];
+    final bool hasSlots =
+        !(service.timeSlots == null || service.timeSlots!.length == 0);
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
+          Dimensions.space12, 0, Dimensions.space12, Dimensions.space16),
+      decoration: BoxDecoration(
+        color: ColorResources.surface(context),
+        borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
+        border: Border.all(color: ColorResources.border(context)),
+        boxShadow: ThemeShadow.card(context),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildServiceHeader(service),
+          Divider(height: 1, color: ColorResources.border(context)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Dimensions.space16,
+                Dimensions.space12, Dimensions.space8, Dimensions.space4),
+            child: Row(
+              children: [
+                Icon(Icons.schedule_rounded,
+                    size: 18, color: ColorResources.textSecondary(context)),
+                const SizedBox(width: Dimensions.space8),
+                Expanded(
+                  child: Text('Time Slots',
+                      style: robotoMedium.copyWith(
+                          color: ColorResources.textPrimary(context))),
+                ),
+                TextButton.icon(
+                  onPressed: () async {
+                    fromTime = null;
+                    toTime = null;
+                    _showTimeSlotPopup(context,
+                        manageServiceModel: manageServiceList[index],
+                        isEdit: false);
+                  },
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text("Add Time Slot"),
+                ),
+              ],
+            ),
+          ),
+          if (hasSlots)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Dimensions.space16, 0,
+                  Dimensions.space16, Dimensions.space12),
+              child: Wrap(
+                spacing: Dimensions.space8,
+                runSpacing: Dimensions.space8,
                 children: [
-                  // Container(
-                  //   height: 9.92.h,
-                  //   width: 100.w,
-                  //   decoration: BoxDecoration(
-                  //       image: DecorationImage(
-                  //     image: AssetImage(profileBg),
-                  //     fit: BoxFit.fill,
-                  //   )),
-                  //   child: Center(
-                  //     child: Row(
-                  //       crossAxisAlignment: CrossAxisAlignment.center,
-                  //       children: [
-                  //         Container(
-                  //             width: 6.38.w,
-                  //             height: 6.38.w,
-                  //             alignment: Alignment.centerLeft,
-                  //             margin: EdgeInsets.only(left: 7.91.w),
-                  //             child: InkWell(
-                  //                 onTap: () {
-                  //                   Navigator.pop(context);
-                  //                 },
-                  //                 child: Image.asset(
-                  //                   back,
-                  //                   height: 4.0.h,
-                  //                   width: 8.w,
-                  //                 ))),
-                  //         SizedBox(
-                  //           width: 2.08.h,
-                  //         ),
-                  //         Container(
-                  //           width: 65.w,
-                  //           child: text(
-                  //             "Service List",
-                  //             textColor: Color(0xffffffff),
-                  //             fontSize: 14.sp,
-                  //             fontFamily: fontMedium,
-                  //             isCentered: true,
-                  //           ),
-                  //         ),
-                  //       ],
-                  //     ),
-                  //   ),
-                  // ),
-                  SizedBox(
-                    height: 2.02.h,
+                  for (int i = 0; i < service.timeSlots!.length; i++)
+                    _timeSlotChip(
+                      index,
+                      service.timeSlots![i] ?? TimeSlot(),
+                    ),
+                ],
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Dimensions.space16, 0,
+                  Dimensions.space16, Dimensions.space12),
+              child: Text('No time slots added yet',
+                  style: ubuntuCaption.copyWith(
+                      color: ColorResources.textSecondary(context))),
+            ),
+          Divider(height: 1, color: ColorResources.border(context)),
+          Padding(
+            padding: const EdgeInsets.all(Dimensions.space12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      //!uncomment
+                      bool result = await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) => EditServicePage(
+                                    manageServiceModel:
+                                        manageServiceList[index],
+                                  )));
+
+                      getServiceList();
+                    },
+                    icon: const Icon(Icons.edit_note_outlined, size: 18),
+                    label: const Text("Edit Service"),
                   ),
-                  isLoading == true
-                      ? Center(child: CircularProgressIndicator())
-                      : manageServiceList.length == 0
-                          ? Center(child: Text("No service to show"))
-                          : ListView.builder(
-                              shrinkWrap: true,
-                              physics: NeverScrollableScrollPhysics(),
-                              itemCount: manageServiceList.length,
-                              itemBuilder: (context, index) {
-                                return Card(
-                                  elevation: 2,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  margin: const EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 8),
-                                  child: Column(
-                                    children: [
-                                      _buildServiceHeader(
-                                          manageServiceList[index]),
-                                      Divider(
-                                        height: 1,
-                                        indent: 15.0,
-                                        endIndent: 15.0,
-                                        thickness: 1.0,
-                                      ),
-                                      TextButton.icon(
-                                        onPressed: () async {
-                                          fromTime = null;
-                                          toTime = null;
-                                          _showTimeSlotPopup(context,
-                                              manageServiceModel:
-                                                  manageServiceList[index],
-                                              isEdit: false);
-                                          //print(vendorServiceModel!.restaurants![index].type?.first.service,);
+                ),
+                const SizedBox(width: Dimensions.space12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: ColorResources.danger,
+                      side: BorderSide(
+                          color: ColorResources.danger.withOpacity(.5)),
+                    ),
+                    onPressed: () async {
+                      _confirmDeleteService(index);
+                    },
+                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                    label: const Text("Delete"),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-                                          //!uncomment
-                                          // bool result = await Navigator.push(
-                                          //     context,
-                                          //     MaterialPageRoute(
-                                          //         builder: (context) =>
-                                          //             EditServicePage(
-                                          //               manageServiceModel:
-                                          //                   manageServiceList[
-                                          //                       index],
-                                          //             )));
+  Widget _timeSlotChip(int index, TimeSlot timeSlot) {
+    return Container(
+      padding: const EdgeInsets.only(left: Dimensions.space12),
+      decoration: BoxDecoration(
+        color: ColorResources.surfaceVariant(context),
+        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        border: Border.all(color: ColorResources.border(context)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.access_time_rounded,
+              size: 16, color: Theme.of(context).primaryColor),
+          const SizedBox(width: Dimensions.space8),
+          Text(
+              "${_formatDisplayTime(timeSlot.fromTime)} - ${_formatDisplayTime(timeSlot.toTime)}",
+              style: robotoMedium.copyWith(
+                  fontSize: Dimensions.fontSizeSmall,
+                  color: ColorResources.textPrimary(context))),
+          IconButton(
+              visualDensity: VisualDensity.compact,
+              tooltip: 'Edit',
+              onPressed: () {
+                fromTime = _parseTimeString(timeSlot.fromTime);
+                toTime = _parseTimeString(timeSlot.toTime);
+                _showTimeSlotPopup(context,
+                    manageServiceModel: manageServiceList[index],
+                    isEdit: true,
+                    timeSlot: timeSlot);
+              },
+              icon: const Icon(
+                Icons.edit_outlined,
+                size: 18,
+                color: ColorResources.success,
+              )),
+          IconButton(
+              visualDensity: VisualDensity.compact,
+              tooltip: 'Delete',
+              onPressed: () {
+                deleteTimeSlot(timeSlot.id.toString() ?? '');
+              },
+              icon: const Icon(
+                Icons.delete_outline_rounded,
+                size: 18,
+                color: ColorResources.danger,
+              )),
+        ],
+      ),
+    );
+  }
 
-                                          // getServiceList();
-                                        },
-                                        icon: Icon(Icons.add, size: 18),
-                                        label: Text("Add Time Slot"),
-                                      ),
-                                      manageServiceList[index].timeSlots ==
-                                                  null ||
-                                              manageServiceList[index]
-                                                      .timeSlots!
-                                                      .length ==
-                                                  0
-                                          ? Container()
-                                          : ListView.separated(
-                                              shrinkWrap: true,
-                                              physics:
-                                                  NeverScrollableScrollPhysics(),
-                                              itemCount:
-                                                  manageServiceList[index]
-                                                      .timeSlots!
-                                                      .length,
-                                              separatorBuilder:
-                                                  (context, index) {
-                                                return SizedBox(
-                                                  height: 5,
-                                                );
-                                              },
-                                              itemBuilder: (context, i) {
-                                                TimeSlot timeSlot =
-                                                    manageServiceList[index]
-                                                            .timeSlots![i] ??
-                                                        TimeSlot();
-
-                                                return Container(
-                                                  margin: EdgeInsets.symmetric(
-                                                      horizontal: 20),
-                                                  decoration: BoxDecoration(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              5),
-                                                      border: Border.all(
-                                                          color: Colors.grey)),
-                                                  child: Row(
-                                                    mainAxisAlignment:
-                                                        MainAxisAlignment
-                                                            .spaceBetween,
-                                                    children: [
-                                                      Column(
-                                                        crossAxisAlignment:
-                                                            CrossAxisAlignment
-                                                                .start,
-                                                        mainAxisAlignment:
-                                                            MainAxisAlignment
-                                                                .center,
-                                                        children: [
-                                                          Text(
-                                                              " From : ${_formatDisplayTime(timeSlot.fromTime)}"),
-                                                          Text(
-                                                              " To : ${_formatDisplayTime(timeSlot.toTime)}"),
-                                                        ],
-                                                      ),
-                                                      Row(
-                                                        mainAxisAlignment:
-                                                            MainAxisAlignment
-                                                                .end,
-                                                        children: [
-                                                          IconButton(
-                                                              onPressed: () {
-                                                                fromTime =
-                                                                    _parseTimeString(
-                                                                        timeSlot
-                                                                            .fromTime);
-                                                                toTime =
-                                                                    _parseTimeString(
-                                                                        timeSlot
-                                                                            .toTime);
-                                                                _showTimeSlotPopup(
-                                                                    context,
-                                                                    manageServiceModel:
-                                                                        manageServiceList[
-                                                                            index],
-                                                                    isEdit:
-                                                                        true,
-                                                                    timeSlot:
-                                                                        timeSlot);
-                                                              },
-                                                              icon: Icon(
-                                                                Icons.edit,
-                                                                color: Colors
-                                                                    .green,
-                                                              )),
-                                                          IconButton(
-                                                              onPressed: () {
-                                                                deleteTimeSlot(
-                                                                    timeSlot.id
-                                                                            .toString() ??
-                                                                        '');
-                                                              },
-                                                              icon: Icon(
-                                                                Icons.delete,
-                                                                color:
-                                                                    Colors.red,
-                                                              ))
-                                                        ],
-                                                      ),
-                                                    ],
-                                                  ),
-                                                );
-                                              },
-                                            ),
-                                      Divider(
-                                        indent: 15.0,
-                                        endIndent: 15.0,
-                                        thickness: 1.0,
-                                      ),
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceAround,
-                                        children: [
-                                          TextButton.icon(
-                                            onPressed: () async {
-                                              //print(vendorServiceModel!.restaurants![index].type?.first.service,);
-
-                                              //!uncomment
-                                              bool result =
-                                                  await Navigator.push(
-                                                      context,
-                                                      MaterialPageRoute(
-                                                          builder: (context) =>
-                                                              EditServicePage(
-                                                                manageServiceModel:
-                                                                    manageServiceList[
-                                                                        index],
-                                                              )));
-
-                                              getServiceList();
-                                            },
-                                            icon: Icon(Icons.edit_note_outlined,
-                                                size: 18),
-                                            label: Text("Edit Service"),
-                                          ),
-                                          TextButton.icon(
-                                            onPressed: () async {
-                                              showDialog(
-                                                context: context,
-                                                builder: (context) {
-                                                  return AlertDialog(
-                                                    title: Column(
-                                                      children: const [
-                                                        Text(
-                                                          "Delete Service",
-                                                          style: TextStyle(
-                                                              fontSize: 16),
-                                                        ),
-                                                        Text(
-                                                          "Are you sure you want to delete service?",
-                                                          style: TextStyle(
-                                                              fontSize: 16),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                    // :
-                                                    //       "Are you sure you want to delete service?",
-
-                                                    actions: [
-                                                      DialogButton(
-                                                        onPressed: () async {
-                                                          // // ! uncomment
-                                                          // //  RemoveServiceModel?
-                                                          var removeModel =
-                                                              await removeService(
-                                                                  manageServiceList[
-                                                                              index]
-                                                                          .id
-                                                                          .toString() ??
-                                                                      '');
-
-                                                          // if (removeModel!
-                                                          //         .responseCode ==
-                                                          //     "1") {
-                                                          //   UtilityHlepar.getToast(
-                                                          //       "Service Deleted Successfully!");
-                                                          //   setState(() {
-                                                          //     CircularProgressIndicator();
-                                                          //     getVendorAllServices();
-                                                          //   });
-                                                          //   Navigator.pop(
-                                                          //       context);
-                                                          // }
-                                                        },
-                                                        child: const Text(
-                                                          "OK",
-                                                          style: TextStyle(
-                                                              color:
-                                                                  Colors.white,
-                                                              fontSize: 16,
-                                                              fontFamily:
-                                                                  "MuliRegular"),
-                                                        ),
-                                                      ),
-                                                      DialogButton(
-                                                        child: Text(
-                                                          "Cancel",
-                                                          style: TextStyle(
-                                                              color:
-                                                                  Colors.white,
-                                                              fontSize: 16,
-                                                              fontFamily:
-                                                                  "MuliRegular"),
-                                                        ),
-                                                        onPressed: () {
-                                                          Navigator.of(context,
-                                                                  rootNavigator:
-                                                                      true)
-                                                              .pop();
-                                                        },
-                                                      ),
-                                                    ],
-                                                  );
-                                                },
-                                              );
-                                              //!Uncomment
-                                            },
-
-                                            // onPressed: () async {
-                                            //   RemoveServiceModel?
-                                            //   removeModel = await removeServices(
-                                            //       vendorServiceModel!
-                                            //           .restaurants![index].resId);
-                                            //   if (removeModel!.responseCode == "1") {
-                                            //     UtilityHlepar.getToast(
-                                            //         "Service Deleted Successfully!");
-                                            //     setState(() {
-                                            //       CircularProgressIndicator();
-                                            //       getVendorAllServices();
-                                            //     });
-                                            //   }
-                                            // },
-                                            icon: Icon(Icons.delete_rounded,
-                                                size: 18),
-                                            label: Text("Delete"),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 10),
-                                    ],
-                                  ),
-                                );
-                              },
-                            ),
-                  // FutureBuilder(
-                  //     future: getVendorAllServices(),
-                  //     builder: (BuildContext context, AsyncSnapshot snapshot) {
-                  //       VendorServiceModel vendorModel = snapshot.data;
-                  //       //print("checking error ${snapshot.hasError} and ${snapshot.error}");
-                  //       if (snapshot.hasData) {
-                  //         return vendorModel.status == 1
-                  //             ? Container(
-                  //           child: ListView.builder(
-                  //             shrinkWrap: true,
-                  //             physics: ClampingScrollPhysics(),
-                  //             itemCount: vendorModel.restaurants!.length,
-                  //             itemBuilder: (context, index) {
-                  //               return Card(
-                  //                 shape: RoundedRectangleBorder(
-                  //                   borderRadius:
-                  //                   BorderRadius.circular(10.0),
-                  //                 ),
-                  //                 margin: EdgeInsets.all(10.0),
-                  //                 child: Column(
-                  //                   children: [
-                  //                     ListTile(
-                  //                       leading: Container(
-                  //                         width: 100,
-                  //                         // height: 200,
-                  //                         child: ClipRRect(
-                  //                           borderRadius:
-                  //                           BorderRadius.circular(10.0),
-                  //                           child: vendorModel.restaurants![index].logo == ""
-                  //                               ? Image.asset(
-                  //                               "images/Placeholder.png")
-                  //                               : Image.network(
-                  //                             "${vendorModel.restaurants![index].logo![0].toString()}",
-                  //                             fit: BoxFit.cover,
-                  //                             width: 100,
-                  //                             height: 200,
-                  //                           ),
-                  //                         ),
-                  //                       ),
-                  //                       title: Text(
-                  //                         "${vendorModel.restaurants![index].resName}",
-                  //                         style: TextStyle(
-                  //                             fontWeight: FontWeight.bold,
-                  //                             fontSize: 16),
-                  //                       ),
-                  //                       subtitle: Column(
-                  //                         crossAxisAlignment:
-                  //                         CrossAxisAlignment.start,
-                  //                         children: [
-                  //                           SizedBox(
-                  //                             height: 8.0,
-                  //                           ),
-                  //                           Text(
-                  //                               "${vendorModel.restaurants![index].cName}"),
-                  //                           SizedBox(
-                  //                             height: 5.0,
-                  //                           ),
-                  //                           Text(
-                  //                               "₹ ${vendorModel.restaurants![index].price}"),
-                  //                           SizedBox(
-                  //                             height: 5.0,
-                  //                           ),
-                  //                           Row(
-                  //                             mainAxisAlignment:
-                  //                             MainAxisAlignment
-                  //                                 .spaceBetween,
-                  //                             children: [
-                  //                               // Text.rich(
-                  //                               //     TextSpan(children: [
-                  //                               //       WidgetSpan(
-                  //                               //           child: Icon(
-                  //                               //             Icons
-                  //                               //                 .watch_later_outlined,
-                  //                               //             size: 15,
-                  //                               //           )),
-                  //                               //       TextSpan(
-                  //                               //           text:
-                  //                               //           " ${vendorModel.restaurants![index].hours}"),
-                  //                               //     ])),
-                  //                               Text.rich(
-                  //                                   TextSpan(children: [
-                  //                                     WidgetSpan(
-                  //                                         child: Icon(
-                  //                                           Icons.star,
-                  //                                           color: Colors.yellow,
-                  //                                           size: 15,
-                  //                                         )),
-                  //                                     TextSpan(text:
-                  //                                     " ${vendorModel.restaurants![index].reviewCount}"),
-                  //                                   ])),
-                  //                             ],
-                  //                           ),
-                  //                           SizedBox(
-                  //                             height: 5.0,
-                  //                           ),
-                  //                         ],
-                  //                       ),
-                  //                     ),
-                  //                     Divider(
-                  //                       indent: 15.0,
-                  //                       endIndent: 15.0,
-                  //                       thickness: 1.0,
-                  //                     ),
-                  //                     Row(
-                  //                       mainAxisAlignment:
-                  //                       MainAxisAlignment.spaceAround,
-                  //                       children: [
-                  //                         TextButton.icon(
-                  //                           onPressed: () async{
-                  //                             bool result = await Navigator.push(
-                  //                                 context,
-                  //                                 MaterialPageRoute(
-                  //                                     builder: (context) => EditServices(
-                  //                                       city: vendorModel.restaurants![index].cityId,
-                  //                                       country: vendorModel.restaurants![index].countryId,
-                  //                                       state: vendorModel.restaurants![index].stateId,
-                  //                                       logo: vendorModel.restaurants![index].logo,
-                  //                                       serviceName: vendorModel.restaurants![index].resName,
-                  //                                       catId: vendorModel.restaurants![index].catId,
-                  //                                       serviceCharge: vendorModel.restaurants![index].price,
-                  //                                       // serviceTime: vendorModel.restaurants![index].hours,
-                  //                                       subCatId: vendorModel.restaurants![index].scatId,
-                  //                                       serviceId: vendorModel.restaurants![index].resId,
-                  //                                       serviceImage: vendorModel.restaurants![index].logo,
-                  //                                       subName: vendorModel.restaurants![index].subCat,
-                  //                                       serviceDescription: vendorModel.restaurants![index].resDesc,
-                  //                                       childName: vendorModel.restaurants![index].cName,
-                  //                                       // experts: vendorModel.restaurants![index].experts,
-                  //                                     )));
-                  //                             if(result == true){
-                  //                               setState(() {
-                  //                                 CircularProgressIndicator();
-                  //                                 getVendorAllServices();
-                  //                               });
-                  //                             }
-                  //                           },
-                  //                           icon: Icon(
-                  //                               Icons.edit_note_outlined,
-                  //                               size: 18),
-                  //                           label: Text("Edit Service"),
-                  //                           style: TextButton.styleFrom(
-                  //                               primary: AppColor()
-                  //                                   .colorPrimaryDark()),
-                  //                         ),
-                  //                         TextButton.icon(
-                  //                           onPressed: () async {
-                  //                             RemoveServiceModel?
-                  //                             removeModel =
-                  //                             await removeServices(
-                  //                                 vendorModel
-                  //                                     .restaurants![index].resId);
-                  //                             if (removeModel!.responseCode == "1") {
-                  //                               UtilityHlepar.getToast(
-                  //                                   "Service Deleted Successfully!");
-                  //                               setState(() {
-                  //                                 CircularProgressIndicator();
-                  //                                 getVendorAllServices();
-                  //                               });
-                  //                             }
-                  //                           },
-                  //                           icon: Icon(Icons.delete_rounded,
-                  //                               size: 18),
-                  //                           label: Text("Delete"),
-                  //                           style: TextButton.styleFrom(
-                  //                               primary: Colors.green),
-                  //                         ),
-                  //                       ],
-                  //                     ),
-                  //                   ],
-                  //                 ),
-                  //               );
-                  //             },
-                  //           ),
-                  //         )
-                  //             : Container(
-                  //           height: MediaQuery.of(context).size.height/1.5,
-                  //               child: Center(
-                  //           child: Text("No Services Found"),
-                  //         ),
-                  //             );
-                  //       } else if (snapshot.hasError) {
-                  //         return Icon(Icons.error_outline);
-                  //       } else {
-                  //         return Container(
-                  //             height: MediaQuery.of(context).size.height/1.5,
-                  //             child: Center(child: Image.asset("images/icons/loader.gif")));
-                  //       }
-                  //     }),
-                  SizedBox(
-                    height: 4.02.h,
+  void _confirmDeleteService(int index) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return Dialog(
+          backgroundColor: ColorResources.surface(context),
+          insetPadding: const EdgeInsets.all(Dimensions.space24),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(Dimensions.radiusExtraLarge)),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Padding(
+              padding: const EdgeInsets.all(Dimensions.space24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: ColorResources.danger.withOpacity(.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.delete_outline_rounded,
+                        size: 32, color: ColorResources.danger),
+                  ),
+                  const SizedBox(height: Dimensions.space16),
+                  Text("Delete Service",
+                      textAlign: TextAlign.center,
+                      style: ubuntuTitle.copyWith(
+                          color: ColorResources.textPrimary(context))),
+                  const SizedBox(height: Dimensions.space8),
+                  Text("Are you sure you want to delete service?",
+                      textAlign: TextAlign.center,
+                      style: ubuntuBody.copyWith(
+                          color: ColorResources.textSecondary(context))),
+                  const SizedBox(height: Dimensions.space24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: CustomButton(
+                          btnTxt: "Cancel",
+                          isOutlined: true,
+                          backgroundColor:
+                              ColorResources.textSecondary(context),
+                          onTap: () {
+                            Navigator.of(context, rootNavigator: true).pop();
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: Dimensions.space12),
+                      Expanded(
+                        child: CustomButton(
+                          btnTxt: "OK",
+                          backgroundColor: ColorResources.danger,
+                          onTap: () async {
+                            var removeModel = await removeService(
+                                manageServiceList[index].id.toString() ?? '');
+                          },
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -1968,14 +1694,39 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
         return StatefulBuilder(
           builder: (context, setState) {
             return AlertDialog(
-              title: Text(isEdit ? 'Edit Time Slot' : 'Add Time Slot'),
+              backgroundColor: ColorResources.surface(context),
+              shape: RoundedRectangleBorder(
+                  borderRadius:
+                      BorderRadius.circular(Dimensions.radiusExtraLarge)),
+              title: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(Dimensions.space8),
+                    decoration: BoxDecoration(
+                      color: ColorResources.primaryTint(context),
+                      borderRadius:
+                          BorderRadius.circular(Dimensions.radiusMedium),
+                    ),
+                    child: Icon(Icons.schedule_rounded,
+                        size: 20, color: Theme.of(context).primaryColor),
+                  ),
+                  const SizedBox(width: Dimensions.space12),
+                  Expanded(
+                    child: Text(isEdit ? 'Edit Time Slot' : 'Add Time Slot',
+                        style: ubuntuTitle.copyWith(
+                            color: ColorResources.textPrimary(context))),
+                  ),
+                ],
+              ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  ListTile(
-                    title: Text(
-                        'From : ${fromTime != null ? _formatTimeOfDay(fromTime!) : '--:--'}'),
-                    trailing: Icon(Icons.access_time),
+                  _timePickerTile(
+                    context,
+                    label: 'From',
+                    value: fromTime != null
+                        ? _formatTimeOfDay(fromTime!)
+                        : '--:--',
                     onTap: () async {
                       TimeOfDay? pickedTime = await _showAmPmTimePicker(
                         context,
@@ -1990,10 +1741,11 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
                       }
                     },
                   ),
-                  ListTile(
-                    title: Text(
-                        'To : ${toTime != null ? _formatTimeOfDay(toTime!) : '--:--'}'),
-                    trailing: Icon(Icons.access_time),
+                  const SizedBox(height: Dimensions.space12),
+                  _timePickerTile(
+                    context,
+                    label: 'To',
+                    value: toTime != null ? _formatTimeOfDay(toTime!) : '--:--',
                     onTap: () async {
                       if (fromTime == null) {
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -2027,7 +1779,14 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
                   child: Text('Cancel'),
                 ),
                 isTimeLoading == true
-                    ? CircularProgressIndicator()
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: Dimensions.space16),
+                        child: SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(strokeWidth: 2.4)),
+                      )
                     : ElevatedButton(
                         onPressed: (fromTime != null && toTime != null)
                             ? () async {
@@ -2063,6 +1822,45 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
           },
         );
       },
+    );
+  }
+
+  Widget _timePickerTile(BuildContext context,
+      {required String label,
+      required String value,
+      required VoidCallback onTap}) {
+    return Material(
+      color: ColorResources.surfaceVariant(context),
+      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+              horizontal: Dimensions.space16, vertical: Dimensions.space12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label,
+                        style: ubuntuCaption.copyWith(
+                            color: ColorResources.textSecondary(context))),
+                    const SizedBox(height: 2),
+                    Text(value,
+                        style: robotoMedium.copyWith(
+                            fontSize: Dimensions.fontSizeLarge,
+                            color: ColorResources.textPrimary(context))),
+                  ],
+                ),
+              ),
+              Icon(Icons.access_time_rounded,
+                  color: Theme.of(context).primaryColor),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -2331,7 +2129,7 @@ class _ExpandableServiceDescriptionState
   Widget build(BuildContext context) {
     final style = robotoRegular.copyWith(
       fontSize: Dimensions.fontSizeSmall,
-      color: Theme.of(context).hintColor,
+      color: ColorResources.textSecondary(context),
       height: 1.45,
     );
 

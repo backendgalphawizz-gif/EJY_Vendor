@@ -5,6 +5,7 @@ import 'package:sixvalley_vendor_app/data/model/response/product_review_model.da
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
 import 'package:sixvalley_vendor_app/provider/localization_provider.dart';
 import 'package:sixvalley_vendor_app/provider/product_provider.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
 import 'package:sixvalley_vendor_app/view/base/rating_bar.dart';
@@ -242,7 +243,7 @@ class _ProductReviewScreenState extends State<ProductReviewScreen> {
               child: LinearProgressIndicator(
                 value: percent,
                 valueColor: AlwaysStoppedAnimation<Color>(colr),
-                backgroundColor: const Color(0xFFEAEAEA),
+                backgroundColor: ColorResources.surfaceVariant(context),
               ),
             ),
           ),

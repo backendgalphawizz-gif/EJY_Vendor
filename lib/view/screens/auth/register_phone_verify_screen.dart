@@ -12,6 +12,7 @@ import 'package:sixvalley_vendor_app/view/base/custom_button.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_snackbar.dart';
 import 'package:sixvalley_vendor_app/view/base/textfeild/custom_text_feild.dart';
 import 'package:sixvalley_vendor_app/view/screens/auth/widgets/otp_resend_timer.dart';
+import 'package:sixvalley_vendor_app/view/screens/auth/widgets/otp_ui.dart';
 import 'package:sixvalley_vendor_app/view/screens/auth/registration_screen.dart';
 
 class RegisterPhoneVerifyScreen extends StatefulWidget {
@@ -113,35 +114,36 @@ class _RegisterPhoneVerifyScreenState extends State<RegisterPhoneVerifyScreen> {
       body: Consumer<AuthProvider>(
         builder: (context, authProvider, _) {
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-            child: Form(
+            padding: const EdgeInsets.fromLTRB(Dimensions.space24,
+                Dimensions.space32, Dimensions.space24, Dimensions.space24),
+            child: Center(
+              child: ConstrainedBox(
+                constraints:
+                    const BoxConstraints(maxWidth: Dimensions.maxContentWidth),
+                child: Form(
               key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Image.asset(Images.logo, width: 80, height: 80),
-                  const SizedBox(height: Dimensions.paddingSizeLarge),
-                  Text(
-                    authProvider.registerOtpSent
+                  OtpHeader(
+                    icon: authProvider.registerOtpSent
+                        ? Icons.sms_outlined
+                        : Icons.phone_iphone_rounded,
+                    title: authProvider.registerOtpSent
                         ? 'Verify your phone number'
                         : 'Verify phone to register',
-                    style: titilliumBold.copyWith(
-                        fontSize: Dimensions.fontSizeExtraLarge),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-                  Text(
-                    authProvider.registerOtpSent
-                        ? 'Enter the 4-digit OTP sent to ${_phoneController.text.trim()}'
+                    subtitle: authProvider.registerOtpSent
+                        ? 'Enter the 4-digit OTP sent to'
                         : 'Enter your mobile number. We will send you an OTP to verify.',
-                    style: robotoRegular.copyWith(
-                        color: Theme.of(context).hintColor),
-                    textAlign: TextAlign.center,
+                    highlight: authProvider.registerOtpSent
+                        ? _phoneController.text.trim()
+                        : null,
                   ),
-                  const SizedBox(height: Dimensions.paddingSizeLarge),
+                  const SizedBox(height: Dimensions.space32),
                   if (!authProvider.registerOtpSent) ...[
                     CustomTextField(
                       border: true,
+                      prefixIconImage: Images.callIcon,
                       hintText: getTranslated('enter_phone_number', context),
                       controller: _phoneController,
                       isPhoneNumber: true,
@@ -149,70 +151,62 @@ class _RegisterPhoneVerifyScreenState extends State<RegisterPhoneVerifyScreen> {
                       textInputType: TextInputType.phone,
                       textInputAction: TextInputAction.done,
                     ),
-                    const SizedBox(height: Dimensions.paddingSizeLarge),
+                    const SizedBox(height: Dimensions.space24),
                     authProvider.isRegisterOtpLoading
-                        ? const CircularProgressIndicator()
+                        ? CustomButton(
+                            btnTxt: '', isLoading: true, onTap: () {})
                         : SizedBox(
                             width: double.infinity,
                             child: CustomButton(
                               btnTxt: getTranslated('send_otp', context),
+                              icon: Icons.sms_outlined,
                               onTap: () => _sendOtp(authProvider),
                             ),
                           ),
                   ] else ...[
-                    PinCodeTextField(
+                    LayoutBuilder(
+                      builder: (context, constraints) => PinCodeTextField(
                       key: ValueKey(authProvider.registerOtpSessionId),
                       length: 4,
                       appContext: context,
                       obscureText: false,
                       keyboardType: TextInputType.number,
                       animationType: AnimationType.fade,
-                      pinTheme: PinTheme(
-                        shape: PinCodeFieldShape.box,
-                        fieldHeight: 56,
-                        fieldWidth: 52,
-                        borderWidth: 1,
-                        borderRadius: BorderRadius.circular(10),
-                        selectedColor: Theme.of(context).primaryColor,
-                        selectedFillColor: Theme.of(context).cardColor,
-                        inactiveFillColor: ColorResources.getSearchBg(context),
-                        inactiveColor: Theme.of(context).hintColor,
-                        activeColor: Theme.of(context).primaryColor,
-                        activeFillColor: Theme.of(context).cardColor,
-                      ),
+                      cursorColor: Theme.of(context).primaryColor,
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      textStyle: ubuntuHeading.copyWith(
+                          color: ColorResources.textPrimary(context)),
+                      pinTheme: otpPinTheme(context,
+                          maxWidth: constraints.maxWidth),
                       animationDuration: const Duration(milliseconds: 300),
                       backgroundColor: Colors.transparent,
                       enableActiveFill: true,
                       onChanged: authProvider.updateRegisterOtp,
-                    ),
+                    )),
                     if (authProvider.registerVerificationMessage != null &&
                         authProvider.registerVerificationMessage!
                             .trim()
                             .isNotEmpty) ...[
-                      const SizedBox(height: Dimensions.paddingSizeSmall),
-                      Text(
-                        authProvider.registerVerificationMessage!,
-                        textAlign: TextAlign.center,
-                        style: robotoRegular.copyWith(
-                          color: Colors.red,
-                          fontSize: Dimensions.fontSizeSmall,
-                        ),
-                      ),
+                      const SizedBox(height: Dimensions.space8),
+                      OtpErrorBanner(
+                          message: authProvider.registerVerificationMessage!),
                     ],
-                    const SizedBox(height: Dimensions.paddingSizeDefault),
+                    const SizedBox(height: Dimensions.space16),
                     OtpResendTimer(
                       sessionId: authProvider.registerOtpSessionId,
                       initialSeconds: authProvider.registerResendSeconds,
                       isLoading: authProvider.isRegisterOtpLoading,
                       onResend: () => _resendOtp(authProvider),
                     ),
-                    const SizedBox(height: Dimensions.paddingSizeLarge),
+                    const SizedBox(height: Dimensions.space24),
                     authProvider.isRegisterOtpLoading
-                        ? const CircularProgressIndicator()
+                        ? CustomButton(
+                            btnTxt: '', isLoading: true, onTap: () {})
                         : SizedBox(
                             width: double.infinity,
                             child: CustomButton(
                               btnTxt: getTranslated('verify', context),
+                              icon: Icons.verified_user_outlined,
                               onTap: () => _verifyOtp(authProvider),
                             ),
                           ),
@@ -230,6 +224,8 @@ class _RegisterPhoneVerifyScreenState extends State<RegisterPhoneVerifyScreen> {
                     // ),
                   ],
                 ],
+              ),
+            ),
               ),
             ),
           );

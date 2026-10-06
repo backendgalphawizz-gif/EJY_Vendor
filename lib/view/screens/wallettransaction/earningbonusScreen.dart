@@ -11,6 +11,7 @@ import '../../../provider/transaction_provider.dart';
 import '../../../utill/color_resources.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
+import '../../base/app_loading.dart';
 import '../../base/custom_app_bar.dart';
 import '../../base/no_data_screen.dart';
 import '../transaction/widget/transaction_widget.dart';
@@ -42,6 +43,7 @@ class _EarningbonusScreenState extends State<EarningbonusScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ColorResources.getHomeBg(context),
       // appBar: CustomAppBar(
       //     title: getTranslated('transactions', context), isAction: true),
       body: Consumer<TransactionProvider>(
@@ -64,16 +66,14 @@ class _EarningbonusScreenState extends State<EarningbonusScreen> {
               child: transactionProvider.bonustransactionList != null
                   ? transactionProvider.bonustransactionList!.isNotEmpty
                       ? ListView.builder(
+                          padding: const EdgeInsets.symmetric(vertical: Dimensions.space12),
                           itemCount:
                               transactionProvider.bonustransactionList!.length,
                           itemBuilder: (context, index) => BonusTransactionWidget(
                               transactionModel:
                                   transactionProvider.bonustransactionList![index]))
-                      : const NoDataScreen()
-                  : Center(
-                      child: CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                              Theme.of(context).primaryColor))),
+                      : const NoDataScreen(icon: Icons.card_giftcard_outlined)
+                  : const AppLoading(),
             ),
           ],
         );

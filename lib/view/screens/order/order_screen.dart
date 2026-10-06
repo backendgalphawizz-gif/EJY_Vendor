@@ -122,8 +122,8 @@ class OrderShimmer extends StatelessWidget {
           padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
           color: Theme.of(context).highlightColor,
           child: Shimmer.fromColors(
-            baseColor: Colors.grey[300]!,
-            highlightColor: Colors.grey[100]!,
+            baseColor: ColorResources.shimmerBase(context),
+            highlightColor: ColorResources.shimmerHighlight(context),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

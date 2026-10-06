@@ -16,6 +16,7 @@ class NotificationAppBarAction extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.only(right: 8),
           child: IconButton(
+            tooltip: 'Notifications',
             onPressed: () async {
               await Navigator.push(
                 context,

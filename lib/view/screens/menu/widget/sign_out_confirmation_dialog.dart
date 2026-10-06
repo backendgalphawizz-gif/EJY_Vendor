@@ -18,95 +18,87 @@ class SignOutConfirmationDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: ColorResources.getBottomSheetColor(context),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      child: Column(mainAxisSize: MainAxisSize.min,
-        children: [
-          Stack(
-            children: [
-              Column(mainAxisSize: MainAxisSize.min, children: [
+      backgroundColor: ColorResources.surface(context),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusLarge)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Dimensions.space24, Dimensions.space32, Dimensions.space24, Dimensions.space24),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
 
-                const SizedBox(height: 30),
-                SizedBox(width: 52,height: 52,
+                Container(
+                  width: 72,
+                  height: 72,
+                  padding: const EdgeInsets.all(Dimensions.space16),
+                  decoration: BoxDecoration(
+                    color: ColorResources.danger.withOpacity(.10),
+                    shape: BoxShape.circle,
+                  ),
                   child: Image.asset(Images.logOutIcon),
                 ),
+                const SizedBox(height: Dimensions.space16),
 
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeLarge, 13, Dimensions.paddingSizeLarge,0),
-                  child: Text(isDelete? getTranslated('want_to_delete_account', context)!:
-                  getTranslated('want_to_sign_out', context)!,
-                      style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).hintColor),
-                      textAlign: TextAlign.center),
-                ),
+                Text(isDelete? getTranslated('want_to_delete_account', context)!:
+                getTranslated('want_to_sign_out', context)!,
+                    style: ubuntuTitle.copyWith(color: ColorResources.textPrimary(context)),
+                    textAlign: TextAlign.center),
+                const SizedBox(height: Dimensions.space24),
 
-                SizedBox(height: 80,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault,24,Dimensions.paddingSizeDefault,Dimensions.paddingSizeDefault),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 30),
-                      child: Row(children: [
-                        Expanded(
-                          child: CustomButton(borderRadius: 15,
-                            btnTxt: getTranslated('yes', context),
-                            backgroundColor: Theme.of(context).colorScheme.error,
-                            fontColor: Colors.white,
-                            isColor: true,
-                            onTap: ()  {
-
-                              if(isDelete){
-                                Provider.of<ProfileProvider>(context, listen: false).deleteCustomerAccount(context).then((condition) {
-                                  if(condition.response!.statusCode == 200){
-                                    Navigator.pop(context);
-                                    Provider.of<AuthProvider>(context,listen: false).clearSharedData();
-                                    Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (context) => const AuthScreen()), (route) => false);
-                                  }
-
-                                });
-                              }
-                              else{
-                                Provider.of<AuthProvider>(context, listen: false).clearSharedData();
-                                Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (context) => const AuthScreen()), (route) => false);
-                                // Provider.of<AuthProvider>(context, listen: false).clearSharedData().then((condition) {
-                                //   Navigator.pop(context);
-                                //   Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (context) => AuthScreen()), (route) => false);
-                                // });
-                              }
-
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: Dimensions.paddingSizeSmall),
-                        Expanded(
-                          child: CustomButton(borderRadius: 15,
-                            btnTxt: getTranslated('no', context),
-                            isColor: true,
-                            fontColor: ColorResources.getTextColor(context),
-                            backgroundColor: Theme.of(context).hintColor.withOpacity(.25),
-                            onTap: () => Navigator.pop(context),
-                          ),
-                        ),
-
-
-
-
-                      ]),
+                Row(children: [
+                  Expanded(
+                    child: CustomButton(
+                      btnTxt: getTranslated('no', context),
+                      isOutlined: true,
+                      backgroundColor: ColorResources.textSecondary(context),
+                      onTap: () => Navigator.pop(context),
                     ),
                   ),
-                ),
-              ]),
-              Align(
-                alignment: Alignment.topRight,
-                child: GestureDetector(
-                  onTap: () => Navigator.pop(context),
-                  child: Padding(
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                    child: SizedBox(width: 18,child: Image.asset(Images.cross, color: ColorResources.getTextColor(context))),
+                  const SizedBox(width: Dimensions.space12),
+                  Expanded(
+                    child: CustomButton(
+                      btnTxt: getTranslated('yes', context),
+                      backgroundColor: ColorResources.danger,
+                      fontColor: Colors.white,
+                      isColor: true,
+                      onTap: ()  {
+
+                        if(isDelete){
+                          Provider.of<ProfileProvider>(context, listen: false).deleteCustomerAccount(context).then((condition) {
+                            if(condition.response!.statusCode == 200){
+                              Navigator.pop(context);
+                              Provider.of<AuthProvider>(context,listen: false).clearSharedData();
+                              Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (context) => const AuthScreen()), (route) => false);
+                            }
+
+                          });
+                        }
+                        else{
+                          Provider.of<AuthProvider>(context, listen: false).clearSharedData();
+                          Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (context) => const AuthScreen()), (route) => false);
+                          // Provider.of<AuthProvider>(context, listen: false).clearSharedData().then((condition) {
+                          //   Navigator.pop(context);
+                          //   Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (context) => AuthScreen()), (route) => false);
+                          // });
+                        }
+
+                      },
+                    ),
                   ),
-                ),
+                ]),
+              ]),
+            ),
+            Positioned(
+              top: 4,
+              right: 4,
+              child: IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: Icon(Icons.close_rounded, color: ColorResources.textSecondary(context)),
               ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

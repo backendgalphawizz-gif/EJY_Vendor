@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
 import 'package:sixvalley_vendor_app/provider/profile_provider.dart';
 import 'package:sixvalley_vendor_app/provider/shop_info_provider.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/images.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
@@ -50,20 +51,26 @@ class ShopScreenState extends State<ShopScreen> {
       bottom: true,
       child: Scaffold(
         resizeToAvoidBottomInset: false,
+        backgroundColor: ColorResources.getHomeBg(context),
         appBar: CustomAppBar(title: getTranslated('my_shop', context)),
         body: Consumer<ShopProvider>(builder: (context, shopInfo, child) {
           return shopInfo.shopModel != null
-              ? Padding(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                  child: SingleChildScrollView(
+              ? SingleChildScrollView(
+                  padding: const EdgeInsets.all(Dimensions.space16),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720),
                     child: Column(
                       children: [
                         Container(
+                          clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
-                              color: Theme.of(context).cardColor,
-                              boxShadow: ThemeShadow.getShadow(context),
+                              color: ColorResources.surface(context),
+                              boxShadow: ThemeShadow.card(context),
+                              border: Border.all(
+                                  color: ColorResources.border(context)),
                               borderRadius: BorderRadius.circular(
-                                  Dimensions.paddingSizeSmall)),
+                                  Dimensions.radiusLarge)),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -166,7 +173,7 @@ class ShopScreenState extends State<ShopScreen> {
                               )
                             : const SizedBox(),
 
-                        const SizedBox(height: Dimensions.paddingSizeDefault),
+                        const SizedBox(height: Dimensions.space16),
 
                         if (shopInfo.shopModel != null)
                           ShopBannerWidget(
@@ -174,6 +181,7 @@ class ShopScreenState extends State<ShopScreen> {
                             fromBottom: true,
                           ),
                       ],
+                    ),
                     ),
                   ),
                 )
@@ -184,16 +192,18 @@ class ShopScreenState extends State<ShopScreen> {
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(
-              Dimensions.paddingSizeDefault,
-              Dimensions.paddingSizeSmall,
-              Dimensions.paddingSizeDefault,
-              Dimensions.paddingSizeSmall,
+              Dimensions.space16,
+              Dimensions.space12,
+              Dimensions.space16,
+              Dimensions.space12,
             ),
             decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              boxShadow: ThemeShadow.getShadow(context),
+              color: ColorResources.surface(context),
+              border: Border(
+                  top: BorderSide(color: ColorResources.border(context))),
             ),
             child: CustomButton(
+              icon: Icons.edit_outlined,
               btnTxt: getTranslated('edit_shop_info', context),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const ShopUpdateScreen()),
@@ -227,29 +237,28 @@ class ShopSettingWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<ShopProvider>(builder: (context, shop, _) {
       return Container(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+        margin: const EdgeInsets.only(top: Dimensions.space16),
+        padding: const EdgeInsets.all(Dimensions.space16),
         decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius:
-                BorderRadius.circular(Dimensions.paddingSizeExtraSmall),
-            boxShadow: [
-              BoxShadow(
-                  color: Theme.of(context).hintColor.withOpacity(.25),
-                  spreadRadius: 1,
-                  blurRadius: 5)
-            ]),
+            color: ColorResources.surface(context),
+            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+            border: Border.all(color: ColorResources.border(context)),
+            boxShadow: ThemeShadow.card(context)),
         child: Row(
           children: [
-            Expanded(child: Text(getTranslated(title, context)!)),
+            Expanded(
+                child: Text(getTranslated(title, context)!,
+                    style: robotoMedium.copyWith(
+                        color: ColorResources.textPrimary(context)))),
             dateSelection
                 ? InkWell(
+                    borderRadius: BorderRadius.circular(Dimensions.radiusPill),
                     onTap: onPress as void Function()?,
                     child: Container(
                       decoration: BoxDecoration(
-                          border: Border.all(
-                              color: Theme.of(context).primaryColor,
-                              width: .25),
-                          borderRadius: BorderRadius.circular(50)),
+                          color: ColorResources.primaryTint(context),
+                          borderRadius:
+                              BorderRadius.circular(Dimensions.radiusPill)),
                       child: Padding(
                         padding: const EdgeInsets.all(8.0),
                         child: Row(

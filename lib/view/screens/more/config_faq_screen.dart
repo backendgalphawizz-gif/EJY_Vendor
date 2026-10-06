@@ -4,9 +4,11 @@ import 'package:provider/provider.dart';
 import 'package:sixvalley_vendor_app/data/model/response/config_model.dart';
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
 import 'package:sixvalley_vendor_app/provider/splash_provider.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/images.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
+import 'package:sixvalley_vendor_app/view/base/app_loading.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_app_bar.dart';
 import 'package:sixvalley_vendor_app/view/base/no_data_screen.dart';
 
@@ -49,7 +51,7 @@ class _ConfigFaqScreenState extends State<ConfigFaqScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: ColorResources.getHomeBg(context),
       body: Column(
         children: [
           CustomAppBar(title: getTranslated('faq', context) ?? 'FAQ'),
@@ -57,38 +59,36 @@ class _ConfigFaqScreenState extends State<ConfigFaqScreen> {
             child: Consumer<SplashProvider>(
               builder: (context, splash, _) {
                 if (_isLoading && splash.configModel == null) {
-                  return Center(
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        Theme.of(context).primaryColor,
-                      ),
-                    ),
-                  );
+                  return const AppLoading();
                 }
 
                 final faqs = _activeFaqs(splash.configModel);
                 if (faqs.isEmpty) {
-                  return const NoDataScreen();
+                  return const NoDataScreen(icon: Icons.quiz_outlined);
                 }
 
-                return ListView(
+                return Center(
+                  child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: ListView(
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+                  padding: const EdgeInsets.all(Dimensions.space16),
                   children: [
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.all(
-                          Dimensions.paddingSizeDefault),
+                      padding: const EdgeInsets.all(Dimensions.space16),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                           colors: [
-                            Theme.of(context).primaryColor,
-                            Theme.of(context)
-                                .primaryColor
-                                .withOpacity(0.85),
+                            ColorResources.brandPrimary,
+                            ColorResources.brandPrimaryDark,
                           ],
                         ),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius:
+                            BorderRadius.circular(Dimensions.radiusLarge),
+                        boxShadow: ThemeShadow.raised(context),
                       ),
                       child: Row(
                         children: [
@@ -113,9 +113,8 @@ class _ConfigFaqScreenState extends State<ConfigFaqScreen> {
                                 Text(
                                   getTranslated('faq', context) ??
                                       'Frequently Asked Questions',
-                                  style: titilliumBold.copyWith(
+                                  style: ubuntuTitle.copyWith(
                                     color: Colors.white,
-                                    fontSize: Dimensions.fontSizeLarge,
                                   ),
                                 ),
                                 const SizedBox(
@@ -141,34 +140,28 @@ class _ConfigFaqScreenState extends State<ConfigFaqScreen> {
                         padding: const EdgeInsets.only(
                             bottom: Dimensions.paddingSizeSmall),
                         child: Material(
-                          color: Theme.of(context).cardColor,
-                          borderRadius: BorderRadius.circular(14),
+                          color: ColorResources.surface(context),
+                          borderRadius:
+                              BorderRadius.circular(Dimensions.radiusLarge),
                           elevation: 0,
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius:
+                                BorderRadius.circular(Dimensions.radiusLarge),
                             onTap: () => setState(() {
                               _expandedIndex =
                                   isExpanded ? null : index;
                             }),
                             child: Container(
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: BorderRadius.circular(
+                                    Dimensions.radiusLarge),
                                 border: Border.all(
                                   color: isExpanded
                                       ? Theme.of(context)
                                           .primaryColor
                                           .withOpacity(0.35)
-                                      : Theme.of(context)
-                                          .dividerColor
-                                          .withOpacity(0.2),
+                                      : ColorResources.border(context),
                                 ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.04),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
                               ),
                               child: Column(
                                 crossAxisAlignment:
@@ -208,18 +201,23 @@ class _ConfigFaqScreenState extends State<ConfigFaqScreen> {
                                         Expanded(
                                           child: Text(
                                             faq.question?.trim() ?? '',
-                                            style: titilliumBold.copyWith(
+                                            style: robotoMedium.copyWith(
                                               fontSize:
                                                   Dimensions.fontSizeDefault,
+                                              color: ColorResources
+                                                  .textPrimary(context),
                                             ),
                                           ),
                                         ),
-                                        Icon(
-                                          isExpanded
-                                              ? Icons.keyboard_arrow_up
-                                              : Icons.keyboard_arrow_down,
-                                          color:
-                                              Theme.of(context).primaryColor,
+                                        AnimatedRotation(
+                                          turns: isExpanded ? 0.5 : 0,
+                                          duration: const Duration(
+                                              milliseconds: 200),
+                                          child: Icon(
+                                            Icons.keyboard_arrow_down_rounded,
+                                            color:
+                                                Theme.of(context).primaryColor,
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -242,6 +240,8 @@ class _ConfigFaqScreenState extends State<ConfigFaqScreen> {
                       );
                     }),
                   ],
+                  ),
+                  ),
                 );
               },
             ),
@@ -265,7 +265,7 @@ class _FaqAnswer extends StatelessWidget {
         getTranslated('no_answer_available', context) ??
             'No answer available.',
         style: robotoRegular.copyWith(
-          color: Theme.of(context).hintColor,
+          color: ColorResources.textSecondary(context),
           fontSize: Dimensions.fontSizeSmall,
         ),
       );
@@ -280,7 +280,7 @@ class _FaqAnswer extends StatelessWidget {
             padding: HtmlPaddings.zero,
             fontSize: FontSize(Dimensions.fontSizeDefault),
             lineHeight: const LineHeight(1.55),
-            color: Theme.of(context).hintColor,
+            color: ColorResources.textSecondary(context),
           ),
         },
       );
@@ -289,7 +289,7 @@ class _FaqAnswer extends StatelessWidget {
     return Text(
       text,
       style: robotoRegular.copyWith(
-        color: Theme.of(context).hintColor,
+        color: ColorResources.textSecondary(context),
         fontSize: Dimensions.fontSizeDefault,
         height: 1.55,
       ),

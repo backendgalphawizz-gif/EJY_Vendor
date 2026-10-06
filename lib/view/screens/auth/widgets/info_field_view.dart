@@ -3,8 +3,7 @@ import 'package:country_code_picker/country_code_picker.dart';
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
 import 'package:geocoding/geocoding.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:map_location_picker/map_location_picker.dart';
+import 'package:geolocator/geolocator.dart';
 // import 'package:google_maps_place_picker_mb/google_maps_place_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
@@ -13,15 +12,12 @@ import 'package:sixvalley_vendor_app/provider/splash_provider.dart';
 import 'package:sixvalley_vendor_app/utill/app_constants.dart';
 import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
-import 'package:sixvalley_vendor_app/utill/images.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
+import 'package:sixvalley_vendor_app/view/base/location_picker_screen.dart';
 import 'package:sixvalley_vendor_app/view/base/textfeild/custom_pass_textfeild.dart';
 import 'package:sixvalley_vendor_app/view/base/textfeild/custom_text_feild.dart';
 import 'package:sixvalley_vendor_app/view/screens/forgetPassword/widget/code_picker_widget.dart';
 import 'package:sixvalley_vendor_app/view/screens/more/seller_page_screen.dart';
-
-import '../../../../utill/MapScreen.dart';
-
 String? droopUplocation, droopLat, droopLong;
 
 class InfoFieldVIew extends StatefulWidget {
@@ -53,93 +49,178 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
 
   TextEditingController shopAddressController = TextEditingController();
 
+  static const EdgeInsets _fieldMargin = EdgeInsets.fromLTRB(
+      Dimensions.space20, 0, Dimensions.space20, Dimensions.space16);
+
+  Widget _sectionTitle(BuildContext context, String title, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Dimensions.space20, Dimensions.space8,
+          Dimensions.space20, Dimensions.space12),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: Theme.of(context).primaryColor),
+          const SizedBox(width: Dimensions.space8),
+          Expanded(
+            child: Text(
+              title,
+              style: ubuntuTitle.copyWith(
+                  fontSize: 15, color: ColorResources.textPrimary(context)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _uploadTile(
+    BuildContext context, {
+    required String title,
+    required String ratio,
+    required String? path,
+    required VoidCallback onTap,
+    bool square = false,
+  }) {
+    final Color primary = Theme.of(context).primaryColor;
+    final Widget preview = path != null
+        ? Image.file(File(path), fit: BoxFit.cover)
+        : Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: ColorResources.primaryTint(context),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.add_a_photo_outlined, size: 20, color: primary),
+              ),
+              const SizedBox(height: Dimensions.space8),
+              Text(
+                'Tap to upload',
+                style: ubuntuCaption.copyWith(
+                    color: ColorResources.textSecondary(context)),
+              ),
+            ],
+          );
+
+    final Widget tile = DottedBorder(
+      color: path != null ? primary.withOpacity(.5) : Theme.of(context).hintColor.withOpacity(.6),
+      dashPattern: const [8, 4],
+      borderType: BorderType.RRect,
+      radius: const Radius.circular(Dimensions.radiusDefault),
+      padding: EdgeInsets.zero,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        child: Material(
+          color: ColorResources.surfaceVariant(context),
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              width: square ? 140 : double.infinity,
+              child: AspectRatio(
+                aspectRatio: square ? 1 : 3,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    preview,
+                    if (path != null)
+                      Positioned(
+                        right: 8,
+                        bottom: 8,
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: primary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.edit_rounded,
+                              size: 14, color: Colors.white),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          Dimensions.space20, 0, Dimensions.space20, Dimensions.space20),
+      child: Column(
+        crossAxisAlignment:
+            square ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+        children: [
+          if (!square) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(title,
+                      style: robotoMedium.copyWith(
+                          color: ColorResources.textPrimary(context))),
+                ),
+                Text('Ratio $ratio',
+                    style: ubuntuCaption.copyWith(
+                        color: ColorResources.textSecondary(context))),
+              ],
+            ),
+            const SizedBox(height: Dimensions.space8),
+          ],
+          tile,
+          if (square) ...[
+            const SizedBox(height: Dimensions.space8),
+            Text.rich(
+              TextSpan(children: [
+                TextSpan(text: '$title '),
+                TextSpan(
+                  text: '($ratio)',
+                  style: TextStyle(color: ColorResources.textSecondary(context)),
+                ),
+              ]),
+              textAlign: TextAlign.center,
+              style: robotoMedium.copyWith(
+                  color: ColorResources.textPrimary(context)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer<AuthProvider>(builder: (authContext, authProvider, _) {
       return SingleChildScrollView(
-        child: Column(
+        padding: const EdgeInsets.only(top: Dimensions.space16),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (!widget.isShopInfo)
               Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                        vertical: Dimensions.paddingSizeSmall),
-                    child: Align(
-                        alignment: Alignment.center,
-                        child: DottedBorder(
-                          color: Theme.of(context).hintColor,
-                          dashPattern: const [10, 5],
-                          borderType: BorderType.RRect,
-                          radius: const Radius.circular(
-                              Dimensions.paddingSizeSmall),
-                          child: Stack(children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(
-                                  Dimensions.paddingSizeSmall),
-                              child: authProvider.sellerProfileImage != null
-                                  ? Image.file(
-                                      File(authProvider
-                                          .sellerProfileImage!.path),
-                                      width: 150,
-                                      height: 150,
-                                      fit: BoxFit.cover,
-                                    )
-                                  : SizedBox(
-                                      height: 150,
-                                      width: 150,
-                                      child: Image.asset(
-                                          Images.cameraPlaceholder,
-                                          scale: 3),
-                                    ),
-                            ),
-                            Positioned(
-                              bottom: 0,
-                              right: 0,
-                              top: 0,
-                              left: 0,
-                              child: InkWell(
-                                onTap: () => authProvider.pickImage(
-                                    true, false, false, false, false,
-                                    context: context),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: Theme.of(context)
-                                        .hintColor
-                                        .withOpacity(.08),
-                                    borderRadius: BorderRadius.circular(
-                                        Dimensions.paddingSizeSmall),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ]),
-                        )),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(
-                        top: Dimensions.paddingSizeMedium,
-                        bottom: Dimensions.paddingSizeExtraLarge),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(getTranslated('profile_image', context)!,
-                            style: robotoRegular),
-                        const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                        Text(
-                          '(1:1)',
-                          style: robotoRegular.copyWith(
-                              color: Theme.of(context).colorScheme.error),
-                        ),
-                      ],
+                  Center(
+                    child: _uploadTile(
+                      context,
+                      title: getTranslated('profile_image', context)!,
+                      ratio: '1:1',
+                      path: authProvider.sellerProfileImage?.path,
+                      square: true,
+                      onTap: () => authProvider.pickImage(
+                          true, false, false, false, false,
+                          context: context),
                     ),
                   ),
+                  _sectionTitle(context, getTranslated('seller_info', context) ?? 'Seller info',
+                      Icons.person_outline_rounded),
                   Container(
-                      margin: const EdgeInsets.only(
-                          left: Dimensions.paddingSizeLarge,
-                          right: Dimensions.paddingSizeLarge,
-                          bottom: Dimensions.paddingSizeSmall),
+                      margin: _fieldMargin,
                       child: CustomTextField(
                         border: true,
                         hintText: getTranslated('first_name', context),
@@ -149,12 +230,8 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         controller: authProvider.firstNameController,
                         textInputAction: TextInputAction.next,
                       )),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
                   Container(
-                      margin: const EdgeInsets.only(
-                          left: Dimensions.paddingSizeLarge,
-                          right: Dimensions.paddingSizeLarge,
-                          bottom: Dimensions.paddingSizeSmall),
+                      margin: _fieldMargin,
                       child: CustomTextField(
                         border: true,
                         hintText: getTranslated('last_name', context),
@@ -164,12 +241,8 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         controller: authProvider.lastNameController,
                         textInputAction: TextInputAction.next,
                       )),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
                   Container(
-                      margin: const EdgeInsets.only(
-                          left: Dimensions.paddingSizeLarge,
-                          right: Dimensions.paddingSizeLarge,
-                          bottom: Dimensions.paddingSizeSmall),
+                      margin: _fieldMargin,
                       child: CustomTextField(
                         border: true,
                         hintText: getTranslated('email_address', context),
@@ -179,11 +252,8 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         controller: authProvider.emailController,
                         textInputAction: TextInputAction.next,
                       )),
-                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
                   Container(
-                    margin: const EdgeInsets.only(
-                        left: Dimensions.paddingSizeDefault,
-                        right: Dimensions.paddingSizeDefault),
+                    margin: _fieldMargin,
                     child: Row(children: [
                       if (!authProvider.isRegisterPhoneVerified)
                         CodePickerWidget(
@@ -216,19 +286,17 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         textInputType: TextInputType.phone,
                       )),
                       if (authProvider.isRegisterPhoneVerified)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 8),
-                          child: Icon(Icons.verified,
-                              color: Colors.green, size: 22),
+                        const Padding(
+                          padding: EdgeInsets.only(left: 8),
+                          child: Icon(Icons.verified_rounded,
+                              color: ColorResources.success, size: 22),
                         ),
                     ]),
                   ),
-                  const SizedBox(height: Dimensions.paddingSizeMedium),
+                  _sectionTitle(context, getTranslated('password', context) ?? 'Password',
+                      Icons.lock_outline_rounded),
                   Container(
-                      margin: const EdgeInsets.only(
-                          left: Dimensions.paddingSizeLarge,
-                          right: Dimensions.paddingSizeLarge,
-                          bottom: Dimensions.paddingSizeDefault),
+                      margin: _fieldMargin,
                       child: CustomPasswordTextField(
                         border: true,
                         hintTxt: getTranslated('password', context),
@@ -238,10 +306,7 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         controller: authProvider.passwordController,
                       )),
                   Container(
-                      margin: const EdgeInsets.only(
-                          left: Dimensions.paddingSizeLarge,
-                          right: Dimensions.paddingSizeLarge,
-                          bottom: Dimensions.paddingSizeDefault),
+                      margin: _fieldMargin,
                       child: CustomPasswordTextField(
                         border: true,
                         hintTxt: getTranslated('confirm_password', context),
@@ -249,18 +314,17 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         focusNode: authProvider.confirmPasswordNode,
                         controller: authProvider.confirmPasswordController,
                       )),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
+                  const SizedBox(height: Dimensions.space8),
                 ],
               ),
             if (widget.isShopInfo)
               Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  _sectionTitle(context, getTranslated('shop_info', context) ?? 'Shop info',
+                      Icons.storefront_outlined),
                   Container(
-                      margin: const EdgeInsets.only(
-                          left: Dimensions.paddingSizeLarge,
-                          right: Dimensions.paddingSizeLarge,
-                          bottom: Dimensions.paddingSizeSmall,
-                          top: Dimensions.paddingSizeSmall),
+                      margin: _fieldMargin,
                       child: CustomTextField(
                         border: true,
                         hintText: getTranslated('shop_name', context),
@@ -270,14 +334,8 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         controller: authProvider.shopNameController,
                         textInputAction: TextInputAction.next,
                       )),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-
                   Container(
-                      margin: const EdgeInsets.only(
-                          left: Dimensions.paddingSizeLarge,
-                          right: Dimensions.paddingSizeLarge,
-                          bottom: Dimensions.paddingSizeSmall,
-                          top: Dimensions.paddingSizeSmall),
+                      margin: _fieldMargin,
                       child: CustomTextField(
                         border: true,
                         maxSize: 15,
@@ -288,82 +346,43 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         controller: authProvider.gstController,
                         textInputAction: TextInputAction.next,
                       )),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-
                   Container(
-                    margin: const EdgeInsets.only(
-                        left: Dimensions.paddingSizeLarge,
-                        right: Dimensions.paddingSizeLarge,
-                        bottom: Dimensions.paddingSizeSmall,
-                        top: Dimensions.paddingSizeSmall),
-                    decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(5),
-                        border:
-                            Border.all(color: Colors.grey.withOpacity(0.3))),
+                    margin: _fieldMargin,
                     child: TextFormField(
                       readOnly: true,
-                      onTap: () {
-                        Navigator.push(
+                      onTap: () async {
+                        FocusScope.of(context).unfocus();
+                        final result = await LocationPickerScreen.open(
                           context,
-                          MaterialPageRoute(
-                              builder: (context) => MapLocationPicker(
-                                    config: MapLocationPickerConfig(
-                                      apiKey: Platform.isAndroid
-                                          ? "AIzaSyBWG0ZCi63QT7H6rDeP7FUTxP12GHhwrZM"
-                                          : "AIzaSyBWG0ZCi63QT7H6rDeP7FUTxP12GHhwrZM",
-                                      initialPosition: LatLng(
-                                        double.tryParse(lat.toString()) ?? 0.0,
-                                        double.tryParse(long.toString()) ?? 0.0,
-                                      ),
-                                      onNext: (result) {
-                                        if (result != null) {
-                                          print(
-                                              'Full Address: ${result.formattedAddress}');
-
-                                          // Extract components from address
-                                          for (var component
-                                              in result.addressComponents!) {
-                                            if (component.types.contains(
-                                                'administrative_area_level_1')) {
-                                              authProvider
-                                                      .stateController.text =
-                                                  component.longName; // State
-                                            } else if (component.types
-                                                .contains('locality')) {
-                                              authProvider.cityController.text =
-                                                  component.longName; // City
-                                            } else if (component.types.contains(
-                                                    'sublocality_level_1') ||
-                                                component.types
-                                                    .contains('neighborhood')) {
-                                              authProvider.areaController.text =
-                                                  component.longName; // Area
-                                            } else if (component.types
-                                                .contains('postal_code')) {
-                                              authProvider
-                                                      .zipCodeController.text =
-                                                  component.longName; // Pincode
-                                            }
-                                          }
-
-                                          setState(() {
-                                            authProvider.shopAddressController
-                                                    .text =
-                                                result.formattedAddress
-                                                    .toString();
-                                            authProvider.latController.text =
-                                                result.geometry!.location.lat
-                                                    .toString();
-                                            authProvider.longController.text =
-                                                result.geometry!.location.lng
-                                                    .toString();
-                                          });
-                                          Navigator.of(context).pop();
-                                        }
-                                      },
-                                    ),
-                                  )),
+                          latitude: double.tryParse(
+                                  authProvider.latController.text) ??
+                              double.tryParse(lat ?? ''),
+                          longitude: double.tryParse(
+                                  authProvider.longController.text) ??
+                              double.tryParse(long ?? ''),
                         );
+                        if (result == null || !mounted) return;
+                        setState(() {
+                          if (result.state.isNotEmpty) {
+                            authProvider.stateController.text = result.state;
+                          }
+                          if (result.city.isNotEmpty) {
+                            authProvider.cityController.text = result.city;
+                          }
+                          if (result.area.isNotEmpty) {
+                            authProvider.areaController.text = result.area;
+                          }
+                          if (result.zipCode.isNotEmpty) {
+                            authProvider.zipCodeController.text =
+                                result.zipCode;
+                          }
+                          authProvider.shopAddressController.text =
+                              result.address;
+                          authProvider.latController.text =
+                              result.latitude.toString();
+                          authProvider.longController.text =
+                              result.longitude.toString();
+                        });
 
                         // Navigator.push(
                         //   context,
@@ -372,8 +391,8 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         //       selectInitialPosition: true,
                         //       enableMyLocationButton: true,
                         //       apiKey: Platform.isAndroid
-                        //           ? "AIzaSyBWG0ZCi63QT7H6rDeP7FUTxP12GHhwrZM"
-                        //           : "AIzaSyBWG0ZCi63QT7H6rDeP7FUTxP12GHhwrZM",
+                        //           ? "AIzaSyDOKnbHXplvh0mDZ9yEIq-W9zp-VkoXmqQ"
+                        //           : "AIzaSyDOKnbHXplvh0mDZ9yEIq-W9zp-VkoXmqQ",
                         //       onPlacePicked: (result) {
                         //         print(
                         //             'Full Address: ${result.formattedAddress}');
@@ -418,7 +437,7 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         //     ),
                         //
                         //     // const MapScreen(
-                        //     //   mapKey: 'AIzaSyBWG0ZCi63QT7H6rDeP7FUTxP12GHhwrZM',
+                        //     //   mapKey: 'AIzaSyDOKnbHXplvh0mDZ9yEIq-W9zp-VkoXmqQ',
                         //     // ),
                         //   ),
                         // );
@@ -440,22 +459,47 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         // );
                       },
                       controller: authProvider.shopAddressController,
+                      minLines: 1,
+                      maxLines: 3,
+                      style: robotoRegular.copyWith(
+                          fontSize: 15,
+                          color: ColorResources.textPrimary(context)),
                       decoration: InputDecoration(
                         hintText: 'Shop Address',
-                        focusedBorder: OutlineInputBorder(
-                            borderSide: BorderSide(
-                          color: Theme.of(context).primaryColor,
-                        )),
-                        filled: false,
+                        filled: true,
+                        fillColor: Theme.of(context).highlightColor,
                         isDense: true,
-                        contentPadding: EdgeInsets.symmetric(
-                            vertical: 10.0, horizontal: 10),
+                        contentPadding: const EdgeInsets.symmetric(
+                            vertical: 14, horizontal: 14),
+                        prefixIcon: Icon(Icons.location_on_outlined,
+                            color: Theme.of(context).primaryColor, size: 20),
+                        suffixIcon: Icon(Icons.map_outlined,
+                            color: ColorResources.textSecondary(context),
+                            size: 20),
                         alignLabelWithHint: true,
                         counterText: '',
-                        hintStyle: titilliumRegular.copyWith(
+                        hintStyle: robotoRegular.copyWith(
                             color: Theme.of(context).hintColor),
                         errorStyle: const TextStyle(height: 1.5),
-                        border: InputBorder.none,
+                        border: OutlineInputBorder(
+                          borderRadius:
+                              BorderRadius.circular(Dimensions.radiusDefault),
+                          borderSide:
+                              BorderSide(color: ColorResources.border(context)),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius:
+                              BorderRadius.circular(Dimensions.radiusDefault),
+                          borderSide:
+                              BorderSide(color: ColorResources.border(context)),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius:
+                              BorderRadius.circular(Dimensions.radiusDefault),
+                          borderSide: BorderSide(
+                              color: Theme.of(context).primaryColor,
+                              width: 1.5),
+                        ),
                       ),
                     ),
                   ),
@@ -478,562 +522,116 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                   //       controller: authProvider.shopAddressController,
                   //       textInputAction: TextInputAction.done,
                   //     )),
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
-                  Padding(
-                    padding: const EdgeInsets.only(
-                        left: Dimensions.paddingSizeLarge,
-                        right: Dimensions.paddingSizeLarge,
-                        bottom: Dimensions.paddingSizeDefault),
-                    child: Row(
-                      children: [
-                        Text(
-                            '${getTranslated('business_or_shop_logo', context)}',
-                            style: robotoRegular.copyWith(
-                                fontSize: Dimensions.fontSizeDefault)),
-                      ],
+                  _sectionTitle(context, 'Branding', Icons.image_outlined),
+                  Center(
+                    child: _uploadTile(
+                      context,
+                      title:
+                          '${getTranslated('business_or_shop_logo', context)}',
+                      ratio: '1:1',
+                      path: authProvider.shopLogo?.path,
+                      square: true,
+                      onTap: () => authProvider.pickImage(
+                          false, true, false, false, false,
+                          context: context),
                     ),
                   ),
-                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                  Align(
-                      alignment: Alignment.center,
-                      child: DottedBorder(
-                        dashPattern: const [10, 5],
-                        color: Theme.of(context).hintColor,
-                        borderType: BorderType.RRect,
-                        radius:
-                            const Radius.circular(Dimensions.paddingSizeSmall),
-                        child: Stack(children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(
-                                Dimensions.paddingSizeSmall),
-                            child: authProvider.shopLogo != null
-                                ? Image.file(
-                                    File(authProvider.shopLogo!.path),
-                                    width: 150,
-                                    height: 150,
-                                    fit: BoxFit.cover,
-                                  )
-                                : SizedBox(
-                                    height: 150,
-                                    width: 150,
-                                    child: Image.asset(Images.cameraPlaceholder,
-                                        scale: 3)),
-                          ),
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            top: 0,
-                            left: 0,
-                            child: InkWell(
-                              onTap: () => authProvider.pickImage(
-                                  false, true, false, false, false,
-                                  context: context),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context)
-                                      .hintColor
-                                      .withOpacity(.08),
-                                  borderRadius: BorderRadius.circular(
-                                      Dimensions.paddingSizeSmall),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ]),
-                      )),
-                  Padding(
-                    padding: const EdgeInsets.only(
-                        top: Dimensions.paddingSizeSmall,
-                        bottom: Dimensions.paddingSizeDefault),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(getTranslated('image_size', context)!,
-                            style: robotoRegular),
-                        const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                        Text(
-                          '(1:1)',
-                          style: robotoRegular.copyWith(
-                              color: Theme.of(context).colorScheme.error),
-                        ),
-                      ],
-                    ),
+                  _uploadTile(
+                    context,
+                    title:
+                        '${getTranslated('business_or_shop_banner', context)}',
+                    ratio: '3:1',
+                    path: authProvider.shopBanner?.path,
+                    onTap: () => authProvider.pickImage(
+                        false, false, false, false, false,
+                        context: context),
                   ),
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
-                  Padding(
-                    padding: const EdgeInsets.only(
-                        left: Dimensions.paddingSizeLarge,
-                        right: Dimensions.paddingSizeLarge,
-                        bottom: Dimensions.paddingSizeDefault),
-                    child: Row(
-                      children: [
-                        Text(
-                            '${getTranslated('business_or_shop_banner', context)}',
-                            style: robotoRegular.copyWith(
-                                fontSize: Dimensions.fontSizeDefault)),
-                      ],
-                    ),
+                  _uploadTile(
+                    context,
+                    title:
+                        '${getTranslated('store_secondary_banner', context)}',
+                    ratio: '3:1',
+                    path: authProvider.secondaryBanner?.path,
+                    onTap: () => authProvider.pickImage(
+                        false, false, false, false, false,
+                        secondary: true, context: context),
                   ),
-                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                  Align(
-                      alignment: Alignment.center,
-                      child: DottedBorder(
-                        dashPattern: const [10, 5],
-                        color: Theme.of(context).hintColor,
-                        borderType: BorderType.RRect,
-                        radius:
-                            const Radius.circular(Dimensions.paddingSizeSmall),
-                        child: Stack(children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(
-                                Dimensions.paddingSizeSmall),
-                            child: authProvider.shopBanner != null
-                                ? Image.file(
-                                    File(authProvider.shopBanner!.path),
-                                    width:
-                                        MediaQuery.of(context).size.width - 40,
-                                    height: 120,
-                                    fit: BoxFit.cover,
-                                  )
-                                : SizedBox(
-                                    height: 120,
-                                    width:
-                                        MediaQuery.of(context).size.width - 40,
-                                    child: Image.asset(
-                                      Images.cameraPlaceholder,
-                                      scale: 3,
-                                    ),
-                                  ),
-                          ),
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            top: 0,
-                            left: 0,
-                            child: InkWell(
-                              onTap: () => authProvider.pickImage(
-                                  false, false, false, false, false,
-                                  context: context),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context)
-                                      .hintColor
-                                      .withOpacity(0.08),
-                                  borderRadius: BorderRadius.circular(
-                                      Dimensions.paddingSizeSmall),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ]),
-                      )),
-                  Padding(
-                    padding: const EdgeInsets.only(
-                        top: Dimensions.paddingSizeSmall,
-                        bottom: Dimensions.paddingSizeDefault),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(getTranslated('image_size', context)!,
-                            style: robotoRegular),
-                        const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                        Text(
-                          '(3:1)',
-                          style: robotoRegular.copyWith(
-                              color: Theme.of(context).colorScheme.error),
-                        ),
-                      ],
-                    ),
+                  _sectionTitle(context, 'KYC documents',
+                      Icons.badge_outlined),
+                  _uploadTile(
+                    context,
+                    title: 'Aadhar Front',
+                    ratio: '3:1',
+                    path: authProvider.aadharFrontImage?.path,
+                    onTap: () => authProvider.pickImage(
+                        false, false, false, true, false,
+                        context: context),
                   ),
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
-                  Padding(
-                    padding: const EdgeInsets.only(
-                        left: Dimensions.paddingSizeLarge,
-                        right: Dimensions.paddingSizeLarge,
-                        bottom: Dimensions.paddingSizeDefault),
-                    child: Row(
-                      children: [
-                        Text(
-                            '${getTranslated('store_secondary_banner', context)}',
-                            style: robotoRegular.copyWith(
-                                fontSize: Dimensions.fontSizeDefault)),
-                      ],
-                    ),
+                  _uploadTile(
+                    context,
+                    title: 'Aadhar Back',
+                    ratio: '3:1',
+                    path: authProvider.aadharBackImage?.path,
+                    onTap: () => authProvider.pickImage(
+                        false, false, false, false, false,
+                        isAadharBack: true, context: context),
                   ),
-                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                  Align(
-                      alignment: Alignment.center,
-                      child: DottedBorder(
-                        dashPattern: const [10, 5],
-                        color: Theme.of(context).hintColor,
-                        borderType: BorderType.RRect,
-                        radius:
-                            const Radius.circular(Dimensions.paddingSizeSmall),
-                        child: Stack(children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(
-                                Dimensions.paddingSizeSmall),
-                            child: authProvider.secondaryBanner != null
-                                ? Image.file(
-                                    File(authProvider.secondaryBanner!.path),
-                                    width:
-                                        MediaQuery.of(context).size.width - 40,
-                                    height: 120,
-                                    fit: BoxFit.cover,
-                                  )
-                                : SizedBox(
-                                    height: 120,
-                                    width:
-                                        MediaQuery.of(context).size.width - 40,
-                                    child: Image.asset(
-                                      Images.cameraPlaceholder,
-                                      scale: 3,
-                                    ),
-                                  ),
-                          ),
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            top: 0,
-                            left: 0,
-                            child: InkWell(
-                              onTap: () => authProvider.pickImage(
-                                  false, false, false, false, false,
-                                  secondary: true, context: context),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context)
-                                      .hintColor
-                                      .withOpacity(0.08),
-                                  borderRadius: BorderRadius.circular(
-                                      Dimensions.paddingSizeSmall),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ]),
-                      )),
-                  Padding(
-                    padding: const EdgeInsets.only(
-                        top: Dimensions.paddingSizeSmall,
-                        bottom: Dimensions.paddingSizeDefault),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(getTranslated('image_size', context)!,
-                            style: robotoRegular),
-                        const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                        Text(
-                          '(3:1)',
-                          style: robotoRegular.copyWith(
-                              color: Theme.of(context).colorScheme.error),
-                        ),
-                      ],
-                    ),
+                  _uploadTile(
+                    context,
+                    title: 'Pan card',
+                    ratio: '3:1',
+                    path: authProvider.panCard?.path,
+                    onTap: () => authProvider.pickImage(
+                        false, false, false, false, true,
+                        context: context),
                   ),
-
-                  // Aadhar Front
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
                   Padding(
-                    padding: const EdgeInsets.only(
-                        left: Dimensions.paddingSizeLarge,
-                        right: Dimensions.paddingSizeLarge,
-                        bottom: Dimensions.paddingSizeDefault),
+                    padding: const EdgeInsets.fromLTRB(Dimensions.space8, 0,
+                        Dimensions.space20, Dimensions.space24),
                     child: Row(
                       children: [
-                        Text('Aadhar Front',
-                            style: robotoRegular.copyWith(
-                                fontSize: Dimensions.fontSizeDefault)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                  Align(
-                      alignment: Alignment.center,
-                      child: DottedBorder(
-                        dashPattern: const [10, 5],
-                        color: Theme.of(context).hintColor,
-                        borderType: BorderType.RRect,
-                        radius:
-                            const Radius.circular(Dimensions.paddingSizeSmall),
-                        child: Stack(children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(
-                                Dimensions.paddingSizeSmall),
-                            child: authProvider.aadharFrontImage != null
-                                ? Image.file(
-                                    File(authProvider.aadharFrontImage!.path),
-                                    width:
-                                        MediaQuery.of(context).size.width - 40,
-                                    height: 120,
-                                    fit: BoxFit.cover,
-                                  )
-                                : SizedBox(
-                                    height: 120,
-                                    width:
-                                        MediaQuery.of(context).size.width - 40,
-                                    child: Image.asset(
-                                      Images.cameraPlaceholder,
-                                      scale: 3,
-                                    ),
-                                  ),
-                          ),
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            top: 0,
-                            left: 0,
-                            child: InkWell(
-                              onTap: () => authProvider.pickImage(
-                                  false, false, false, true, false,
-                                  context: context),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context)
-                                      .hintColor
-                                      .withOpacity(0.08),
-                                  borderRadius: BorderRadius.circular(
-                                      Dimensions.paddingSizeSmall),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ]),
-                      )),
-                  Padding(
-                    padding: const EdgeInsets.only(
-                        top: Dimensions.paddingSizeSmall,
-                        bottom: Dimensions.paddingSizeDefault),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(getTranslated('image_size', context)!,
-                            style: robotoRegular),
-                        const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                        Text(
-                          '(3:1)',
-                          style: robotoRegular.copyWith(
-                              color: Theme.of(context).colorScheme.error),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Aadhar Back
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
-                  Padding(
-                    padding: const EdgeInsets.only(
-                        left: Dimensions.paddingSizeLarge,
-                        right: Dimensions.paddingSizeLarge,
-                        bottom: Dimensions.paddingSizeDefault),
-                    child: Row(
-                      children: [
-                        Text('Aadhar Back',
-                            style: robotoRegular.copyWith(
-                                fontSize: Dimensions.fontSizeDefault)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                  Align(
-                      alignment: Alignment.center,
-                      child: DottedBorder(
-                        dashPattern: const [10, 5],
-                        color: Theme.of(context).hintColor,
-                        borderType: BorderType.RRect,
-                        radius:
-                            const Radius.circular(Dimensions.paddingSizeSmall),
-                        child: Stack(children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(
-                                Dimensions.paddingSizeSmall),
-                            child: authProvider.aadharBackImage != null
-                                ? Image.file(
-                                    File(authProvider.aadharBackImage!.path),
-                                    width:
-                                        MediaQuery.of(context).size.width - 40,
-                                    height: 120,
-                                    fit: BoxFit.cover,
-                                  )
-                                : SizedBox(
-                                    height: 120,
-                                    width:
-                                        MediaQuery.of(context).size.width - 40,
-                                    child: Image.asset(
-                                      Images.cameraPlaceholder,
-                                      scale: 3,
-                                    ),
-                                  ),
-                          ),
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            top: 0,
-                            left: 0,
-                            child: InkWell(
-                              onTap: () => authProvider.pickImage(
-                                  false, false, false, false, false,
-                                  isAadharBack: true, context: context),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context)
-                                      .hintColor
-                                      .withOpacity(0.08),
-                                  borderRadius: BorderRadius.circular(
-                                      Dimensions.paddingSizeSmall),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ]),
-                      )),
-                  Padding(
-                    padding: const EdgeInsets.only(
-                        top: Dimensions.paddingSizeSmall,
-                        bottom: Dimensions.paddingSizeDefault),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(getTranslated('image_size', context)!,
-                            style: robotoRegular),
-                        const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                        Text(
-                          '(3:1)',
-                          style: robotoRegular.copyWith(
-                              color: Theme.of(context).colorScheme.error),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
-                  Padding(
-                    padding: const EdgeInsets.only(
-                        left: Dimensions.paddingSizeLarge,
-                        right: Dimensions.paddingSizeLarge,
-                        bottom: Dimensions.paddingSizeDefault),
-                    child: Row(
-                      children: [
-                        Text('Pan card',
-                            style: robotoRegular.copyWith(
-                                fontSize: Dimensions.fontSizeDefault)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                  Align(
-                      alignment: Alignment.center,
-                      child: DottedBorder(
-                        dashPattern: const [10, 5],
-                        color: Theme.of(context).hintColor,
-                        borderType: BorderType.RRect,
-                        radius:
-                            const Radius.circular(Dimensions.paddingSizeSmall),
-                        child: Stack(children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(
-                                Dimensions.paddingSizeSmall),
-                            child: authProvider.panCard != null
-                                ? Image.file(
-                                    File(authProvider.panCard!.path),
-                                    width:
-                                        MediaQuery.of(context).size.width - 40,
-                                    height: 120,
-                                    fit: BoxFit.cover,
-                                  )
-                                : SizedBox(
-                                    height: 120,
-                                    width:
-                                        MediaQuery.of(context).size.width - 40,
-                                    child: Image.asset(
-                                      Images.cameraPlaceholder,
-                                      scale: 3,
-                                    ),
-                                  ),
-                          ),
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            top: 0,
-                            left: 0,
-                            child: InkWell(
-                              onTap: () => authProvider.pickImage(
-                                  false, false, false, false, true,
-                                  context: context),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context)
-                                      .hintColor
-                                      .withOpacity(0.08),
-                                  borderRadius: BorderRadius.circular(
-                                      Dimensions.paddingSizeSmall),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ]),
-                      )),
-                  Padding(
-                    padding: const EdgeInsets.only(
-                        top: Dimensions.paddingSizeSmall,
-                        bottom: Dimensions.paddingSizeDefault),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(getTranslated('image_size', context)!,
-                            style: robotoRegular),
-                        const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                        Text(
-                          '(3:1)',
-                          style: robotoRegular.copyWith(
-                              color: Theme.of(context).colorScheme.error),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
-                  Container(
-                    margin: const EdgeInsets.only(
-                        right: Dimensions.paddingSizeSmall),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Consumer<AuthProvider>(
-                                builder: (context, authProvider, child) =>
-                                    Checkbox(
-                                        checkColor: ColorResources.white,
-                                        activeColor:
-                                            Theme.of(context).primaryColor,
-                                        value: authProvider.isTermsAndCondition,
-                                        onChanged: authProvider
-                                            .updateTermsAndCondition)),
-                            InkWell(
-                                onTap: () {
-                                  Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                          builder: (_) => SellerPageScreen(
+                        Consumer<AuthProvider>(
+                            builder: (context, authProvider, child) =>
+                                Checkbox(
+                                    checkColor: ColorResources.white,
+                                    activeColor:
+                                        Theme.of(context).primaryColor,
+                                    value: authProvider.isTermsAndCondition,
+                                    onChanged: authProvider
+                                        .updateTermsAndCondition)),
+                        Expanded(
+                          child: InkWell(
+                              onTap: () {
+                                Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                        builder: (_) => SellerPageScreen(
                                               pageUri: AppConstants
                                                   .termsConditionPageUri,
                                               fallbackTitle: getTranslated(
                                                   'terms_and_condition',
                                                   context),
                                             )));
-                                },
-                                child: Row(children: [
-                                  Text(getTranslated(
-                                      'i_agree_to_your', context)!),
-                                  const SizedBox(
-                                      width: Dimensions.paddingSizeExtraSmall),
-                                  Text(
-                                      getTranslated(
+                              },
+                              child: Text.rich(
+                                TextSpan(children: [
+                                  TextSpan(
+                                      text:
+                                          '${getTranslated('i_agree_to_your', context)!} ',
+                                      style: robotoRegular.copyWith(
+                                          color: ColorResources.textSecondary(
+                                              context))),
+                                  TextSpan(
+                                      text: getTranslated(
                                           'terms_and_condition', context)!,
-                                      style: robotoMedium),
-                                ])),
-                          ],
+                                      style: robotoMedium.copyWith(
+                                        color: Theme.of(context).primaryColor,
+                                        decoration: TextDecoration.underline,
+                                        decorationColor:
+                                            Theme.of(context).primaryColor,
+                                      )),
+                                ]),
+                              )),
                         ),
                       ],
                     ),
@@ -1041,6 +639,8 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                 ],
               )
           ],
+        ),
+          ),
         ),
       );
     });

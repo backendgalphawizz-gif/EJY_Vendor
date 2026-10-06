@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
@@ -161,10 +162,13 @@ class AuthRepo {
   Future<ApiResponse> updateToken() async {
     try {
       String? deviceToken = await _getDeviceToken();
-      FirebaseMessaging.instance.subscribeToTopic(AppConstants.topic);
+      // Never block app launch if topic subscribe fails.
+      FirebaseMessaging.instance
+          .subscribeToTopic(AppConstants.topic)
+          .catchError((Object _, StackTrace __) {});
       Response response = await dioClient!.post(
         AppConstants.tokenUri,
-        data: {"_method": "put", "cm_firebase_token": deviceToken},
+        data: {"_method": "put", "cm_firebase_token": deviceToken ?? ''},
       );
       return ApiResponse.withSuccess(response);
     } catch (e) {
@@ -174,20 +178,41 @@ class AuthRepo {
 
   Future<String?> getDeviceToken() => _getDeviceToken();
 
+  /// FCM token must never hang splash/login. Play builds often fail getToken
+  /// until Play App Signing SHA is added in Firebase Console.
   Future<String?> _getDeviceToken() async {
-    String? deviceToken;
-    if (Platform.isIOS) {
-      deviceToken = await FirebaseMessaging.instance.getAPNSToken();
-    } else {
-      deviceToken = await FirebaseMessaging.instance.getToken();
-    }
+    try {
+      // On iOS the FCM token is only available after the APNs token arrives.
+      if (Platform.isIOS) {
+        String? apnsToken = await FirebaseMessaging.instance.getAPNSToken();
+        for (int i = 0; apnsToken == null && i < 5; i++) {
+          await Future.delayed(const Duration(seconds: 1));
+          apnsToken = await FirebaseMessaging.instance.getAPNSToken();
+        }
+        if (apnsToken == null) return null;
+      }
 
-    if (deviceToken != null) {
-      if (kDebugMode) {
+      final String? deviceToken =
+          await FirebaseMessaging.instance.getToken().timeout(
+        const Duration(seconds: 8),
+        onTimeout: () {
+          if (kDebugMode) {
+            print('FCM getToken timed out');
+          }
+          return null;
+        },
+      );
+
+      if (deviceToken != null && kDebugMode) {
         print('--------Device Token---------- $deviceToken');
       }
+      return deviceToken;
+    } catch (e) {
+      if (kDebugMode) {
+        print('FCM getToken failed: $e');
+      }
+      return null;
     }
-    return deviceToken;
   }
 
   // for  user token

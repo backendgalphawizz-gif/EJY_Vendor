@@ -82,10 +82,7 @@ class AuthProvider with ChangeNotifier {
     _isLoading = true;
     _loginErrorMessage = '';
     notifyListeners();
-    String? deviceToken;
-    if (isOtpLogin) {
-      deviceToken = await authRepo!.getDeviceToken();
-    }
+    final String? deviceToken = await authRepo!.getDeviceToken();
     ApiResponse apiResponse = await authRepo!.login(
         mobile: mobile,
         password: password,
@@ -103,6 +100,8 @@ class AuthProvider with ChangeNotifier {
 
       if (token != null) {
         await authRepo!.saveUserToken(token);
+        // Login API does not reliably store device_token; push it explicitly.
+        authRepo!.updateToken();
         _loginErrorMessage = '';
         _isLoading = false;
         notifyListeners();

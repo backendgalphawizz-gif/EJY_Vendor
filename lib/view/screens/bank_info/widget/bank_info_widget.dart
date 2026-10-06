@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
-import 'package:sixvalley_vendor_app/provider/theme_provider.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/images.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
@@ -17,59 +16,77 @@ class BankInfoWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding:  const EdgeInsets.all(Dimensions.paddingSizeDefault),
-      child: Container(width: MediaQuery.of(context).size.width,
+      padding:  const EdgeInsets.all(Dimensions.space16),
+      child: Container(
+        width: double.infinity,
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-            color: Theme.of(context).primaryColor,
-            borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall)
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [ColorResources.brandPrimary, ColorResources.brandPrimaryDark],
+          ),
+          borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
+          boxShadow: ThemeShadow.raised(context),
         ),
         child: Stack(
           children: [
             Positioned(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: Container(width: MediaQuery.of(context).size.width/3,
-                  height: 200,
-                  decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor.withOpacity(.05),
-                      borderRadius: const BorderRadius.only(topLeft: Radius.circular(100), bottomLeft: Radius.circular(100) )
-                  ),
-
+              right: -40,
+              top: -40,
+              child: Container(
+                width: 160,
+                height: 160,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(.06),
+                  shape: BoxShape.circle,
                 ),
               ),
             ),
             Positioned(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: Container(width: MediaQuery.of(context).size.width/4,
-                  height: 200,
-                  decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor.withOpacity(.05),
-                      borderRadius: const BorderRadius.only(topLeft: Radius.circular(100), bottomLeft: Radius.circular(100) )
-                  ),
-
+              right: 30,
+              bottom: -60,
+              child: Container(
+                width: 140,
+                height: 140,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(.05),
+                  shape: BoxShape.circle,
                 ),
               ),
             ),
-            Column(children: [
-              const SizedBox(height: Dimensions.paddingSizeDefault),
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                CardItem(title: 'ac_holder',value: name),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: Dimensions.space8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                  Expanded(child: CardItem(title: 'ac_holder', value: name, emphasize: true)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.space16),
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      padding: const EdgeInsets.all(Dimensions.space8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(.15),
+                        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                      ),
+                      child: Image.asset(Images.bankInfo),
+                    ),
+                  )
+                ],),
                 Padding(
-                  padding:  const EdgeInsets.only(right: Dimensions.paddingSizeDefault, left: Dimensions.paddingSizeDefault),
-                  child: SizedBox(width: 50, child: Image.asset(Images.bankInfo)),
-                )
+                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.space16),
+                  child: Divider(color: Colors.white.withOpacity(.25), thickness: 1),
+                ),
+
+                CardItem(title: 'bank', value: bank),
+                CardItem(title: 'branch', value: branch),
+                CardItem(title: 'account_no' ,value: accountNo),
+                if (ifsc != null && ifsc!.isNotEmpty)
+                  CardItem(title: 'ifsc_code', value: ifsc),
+                const SizedBox(height: Dimensions.space8),
               ],),
-              Divider(color: Theme.of(context).cardColor.withOpacity(.5),thickness: 1.5),
-
-              CardItem(title: 'bank', value: bank),
-              CardItem(title: 'branch', value: branch),
-              CardItem(title: 'account_no' ,value: accountNo),
-              if (ifsc != null && ifsc!.isNotEmpty)
-                CardItem(title: 'ifsc_code', value: ifsc),
-              const SizedBox(height: Dimensions.paddingSizeDefault),
-
-            ],),
+            ),
           ],
         ),),
     );
@@ -79,21 +96,25 @@ class BankInfoWidget extends StatelessWidget {
 class CardItem extends StatelessWidget {
   final String? title;
   final String? value;
-  const CardItem({Key? key, this.title, this.value}) : super(key: key);
+  final bool emphasize;
+  const CardItem({Key? key, this.title, this.value, this.emphasize = false}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding:  const EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault, Dimensions.paddingSizeSmall,
-          Dimensions.paddingSizeDefault, Dimensions.paddingSizeSmall),
-      child: Row(
+      padding:  const EdgeInsets.fromLTRB(Dimensions.space16, Dimensions.space8,
+          Dimensions.space16, Dimensions.space8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${getTranslated(title, context)} : ',
-              style: robotoRegular.copyWith(color: Provider.of<ThemeProvider>(context, listen: false).darkTheme?
-              Theme.of(context).hintColor: Theme.of(context).cardColor)),
-          Text(value!, style: robotoMedium.copyWith(color : Provider.of<ThemeProvider>(context, listen: false).darkTheme?
-          Theme.of(context).hintColor: Theme.of(context).cardColor)),
-
+          Text('${getTranslated(title, context)}',
+              style: ubuntuCaption.copyWith(color: Colors.white.withOpacity(.75))),
+          const SizedBox(height: 2),
+          Text(value!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: (emphasize ? ubuntuTitle : robotoMedium).copyWith(
+                  color: Colors.white, letterSpacing: emphasize ? 0 : .3)),
         ],
       ),
     );

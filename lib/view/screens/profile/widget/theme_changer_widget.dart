@@ -5,6 +5,7 @@ import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
 import 'package:sixvalley_vendor_app/provider/shipping_provider.dart';
 import 'package:sixvalley_vendor_app/provider/splash_provider.dart';
 import 'package:sixvalley_vendor_app/provider/theme_provider.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/images.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
@@ -230,38 +231,50 @@ class SectionItemWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap as void Function()?,
-      child: Container(
-        decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            boxShadow: ThemeShadow.getShadow(context)),
-        height: Dimensions.profileCardHeight,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-              horizontal: Dimensions.paddingSizeDefault),
-          child: Row(
-            children: [
-              SizedBox(
-                  width: Dimensions.iconSizeDefault,
-                  height: Dimensions.iconSizeDefault,
-                  child: Image.asset(icon!)),
-              const SizedBox(
-                width: Dimensions.paddingSizeSmall,
-              ),
-              Expanded(
-                child: Text(getTranslated(title, context)!,
-                    style: robotoRegular.copyWith(
-                        fontSize: Dimensions.fontSizeDefault)),
-              ),
-              SizedBox(
-                  width: Dimensions.iconSizeDefault,
-                  child: Icon(
-                    Icons.arrow_forward_ios,
-                    color: Theme.of(context).primaryColor,
-                    size: Dimensions.iconSizeDefault,
-                  ))
-            ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Dimensions.space4),
+      child: Material(
+        color: ColorResources.surface(context),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+          side: BorderSide(color: ColorResources.border(context)),
+        ),
+        child: InkWell(
+          onTap: onTap as void Function()?,
+          child: Container(
+            constraints:
+                const BoxConstraints(minHeight: Dimensions.profileCardHeight),
+            padding: const EdgeInsets.symmetric(
+                horizontal: Dimensions.space16, vertical: Dimensions.space12),
+            child: Row(
+              children: [
+                Container(
+                    width: 36,
+                    height: 36,
+                    padding: const EdgeInsets.all(Dimensions.space8),
+                    decoration: BoxDecoration(
+                      color: ColorResources.primaryTint(context),
+                      borderRadius:
+                          BorderRadius.circular(Dimensions.radiusMedium),
+                    ),
+                    child: Image.asset(icon!)),
+                const SizedBox(
+                  width: Dimensions.space12,
+                ),
+                Expanded(
+                  child: Text(getTranslated(title, context)!,
+                      style: robotoMedium.copyWith(
+                          fontSize: Dimensions.fontSizeDefault,
+                          color: ColorResources.textPrimary(context))),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: ColorResources.textSecondary(context),
+                  size: 22,
+                )
+              ],
+            ),
           ),
         ),
       ),

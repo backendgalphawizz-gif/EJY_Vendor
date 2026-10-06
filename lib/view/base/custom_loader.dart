@@ -1,7 +1,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
+import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
+import 'package:sixvalley_vendor_app/utill/styles.dart';
 
 
 class CustomLoader extends StatelessWidget {
@@ -11,20 +13,22 @@ class CustomLoader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: height,
+      height: height < 0 ? 200 : height,
       child: Stack(
         children: [
           Align(
             alignment: Alignment.center,
             child: Container(
-                height: 80,width: 80, decoration: BoxDecoration(
-                color: Theme.of(context).primaryColor,
-                borderRadius: BorderRadius.circular(Dimensions.paddingSizeDefault)
+                height: 72,width: 72, decoration: BoxDecoration(
+                color: ColorResources.surface(context),
+                borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
+                boxShadow: ThemeShadow.card(context),
+                border: Border.all(color: ColorResources.border(context)),
             ),
-                child: const Center(
-                  child: SpinKitCircle(
-                    color: Colors.white,
-                    size: 50.0,
+                child: Center(
+                  child: SpinKitFadingCircle(
+                    color: Theme.of(context).primaryColor,
+                    size: 36.0,
                   ),
                 )),
           ),

@@ -12,11 +12,13 @@ class ShopBannerWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(width: MediaQuery.of(context).size.width,
-      height: MediaQuery.of(context).size.width/3,
+    return AspectRatio(
+      aspectRatio: 3,
       child: ClipRRect(
-        borderRadius: const BorderRadius.only(topLeft: Radius.circular(Dimensions.paddingSizeSmall),
-            topRight: Radius.circular(Dimensions.paddingSizeSmall)),
+        borderRadius: fromBottom
+            ? BorderRadius.circular(Dimensions.radiusDefault)
+            : const BorderRadius.only(topLeft: Radius.circular(Dimensions.radiusLarge),
+                topRight: Radius.circular(Dimensions.radiusLarge)),
         child: fromBottom? CustomImage(image: '${Provider.of<SplashProvider>(context,listen: false).
         baseUrls!.shopImageUrl}/banner/${resProvider!.shopModel?.bottomBanner}'):
           CustomImage(image: '${Provider.of<SplashProvider>(context,listen: false).

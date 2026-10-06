@@ -19,145 +19,121 @@ class ShopInformationWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    double imageSize = 90;
-    double reviewIconSize = 15;
+    double imageSize = 88;
     return resProvider!.shopModel != null?
-    Padding(padding: const EdgeInsets.all(Dimensions.paddingSizeMedium),
+    Padding(padding: const EdgeInsets.fromLTRB(Dimensions.space16, 0, Dimensions.space16, Dimensions.space16),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(crossAxisAlignment :CrossAxisAlignment.start, children: [
-            Column(
-              children: [
-                Container(
-                  transform: Matrix4.translationValues(0, -55, 0),
-                  width: imageSize, height: imageSize,
-                  decoration: BoxDecoration(
-                    boxShadow: ThemeShadow.getShadow(context),
-                    borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingSizeSmall)),
-                  ),
+            Container(
+              transform: Matrix4.translationValues(0, -36, 0),
+              width: imageSize, height: imageSize,
+              decoration: BoxDecoration(
+                color: ColorResources.surface(context),
+                boxShadow: ThemeShadow.raised(context),
+                border: Border.all(color: ColorResources.surface(context), width: 3),
+                borderRadius: const BorderRadius.all(Radius.circular(Dimensions.radiusDefault + 2)),
+              ),
 
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingSizeSmall)),
-                    child: CustomImage(image: '${Provider.of<SplashProvider>(context,listen: false).
-                    baseUrls!.shopImageUrl}/${resProvider!.shopModel?.image}'),
-                  ),
-                ),
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-
-              ],
+              child: ClipRRect(
+                borderRadius: const BorderRadius.all(Radius.circular(Dimensions.radiusDefault)),
+                child: CustomImage(image: '${Provider.of<SplashProvider>(context,listen: false).
+                baseUrls!.shopImageUrl}/${resProvider!.shopModel?.image}'),
+              ),
             ),
 
-            const SizedBox(width: Dimensions.paddingSizeMedium),
+            const SizedBox(width: Dimensions.space16),
 
-
-            Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(resProvider!.shopModel?.name ?? '',
-                  style: robotoBold.copyWith(color: ColorResources.getTextColor(context),
-                      fontSize: Dimensions.fontSizeDefault),),
-                const SizedBox(height: Dimensions.paddingSizeMedium),
-
-                Row(crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(width: Dimensions.iconSizeDefault,
-                        child:Image.asset(Images.shopAddress)),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-                    Expanded(
-                      child: Text(resProvider!.shopModel?.address ?? '',
-                        style: robotoRegular.copyWith(color: ColorResources.getSubTitleColor(context)), maxLines: 2,
-                        overflow: TextOverflow.ellipsis,softWrap: false,),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: Dimensions.paddingSizeMedium),
-
-                Row(crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(width: Dimensions.iconSizeDefault,
-                        child:Image.asset(Images.shopPhone)),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-                    Expanded(
-                      child: Text(resProvider!.shopModel?.contact ?? '',
-                        style: robotoRegular.copyWith(color: ColorResources.getSubTitleColor(context)), maxLines: 2,
-                        overflow: TextOverflow.ellipsis,softWrap: false,),
-                    ),
-                  ],
-                ),
-
-
-              ],),),
-
+            Expanded(child: Padding(
+              padding: const EdgeInsets.only(top: Dimensions.space12),
+              child: Text(resProvider!.shopModel?.name ?? '',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: ubuntuTitle.copyWith(color: ColorResources.textPrimary(context), fontSize: 17),),
+            ),),
           ],),
 
-          const SizedBox(height: Dimensions.paddingSizeDefault),
-
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraLarge),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Transform.translate(
+            offset: const Offset(0, -20),
+            child: Column(
               children: [
-                Column(
-                  children: [SizedBox(width: Dimensions.iconSizeSmall, height: Dimensions.iconSizeSmall,
-                      child: Image.asset(Images.star)),
-                    const SizedBox(height: Dimensions.paddingSizeExtraSmall,),
+                _infoLine(context, Images.shopAddress, resProvider!.shopModel?.address ?? ''),
+                const SizedBox(height: Dimensions.space8),
+                _infoLine(context, Images.shopPhone, resProvider!.shopModel?.contact ?? ''),
+              ],
+            ),
+          ),
 
-
-                    Text(resProvider!.shopModel?.ratting?.toDouble().toStringAsFixed(1) ?? '',
-                      style: robotoTitleRegular.copyWith(color: ColorResources.getTextColor(context),
-                          fontSize: Dimensions.fontSizeExtraLarge),),
-                    const SizedBox(width: Dimensions.paddingSizeExtraSmall,),
-
-                  ],),
-                Column(children: [
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
-                    child: SizedBox(width: reviewIconSize,child: Image.asset(Images.shopReview)),
-                  ),
-                  Row(children: [
-                    Text(NumberFormat.compact().format(resProvider!.shopModel?.rattingCount),
-                      style: robotoRegular.copyWith(color: ColorResources.getSubTitleColor(context),
-                          fontSize: Dimensions.fontSizeDefault),),
-                    const SizedBox(width: Dimensions.paddingSizeExtraSmall,),
-
-                    Text(getTranslated('reviews', context)!,
-                      style: robotoRegular.copyWith(color: ColorResources.getSubTitleColor(context),
-                          fontSize: Dimensions.fontSizeDefault),),
-                  ],)
-                ],),
-                Column(children: [
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
-                    child: SizedBox(width: reviewIconSize,
-                        child: Image.asset(Images.shopProduct)),
-                  ),
-                  Row(children: [
-
-
-                    Consumer<ShopProvider>(
-                        builder: (context, shop, _) {
-                          return Text(
-                            shop.serviceCount.toString(),
-                            style: robotoRegular.copyWith(
-                                color: ColorResources.getSubTitleColor(context),
-                                fontSize: Dimensions.fontSizeDefault),
-                          );
-                        }),
-                    const SizedBox(width: Dimensions.paddingSizeExtraSmall,),
-
-
-                    Text(getTranslated('services', context)!,
-                      style: robotoRegular.copyWith(color: ColorResources.getSubTitleColor(context),
-                          fontSize: Dimensions.fontSizeDefault),)
-                  ],)
-                ],)
-
-
-            ],),
-          )
+          Row(
+            children: [
+              _stat(
+                context,
+                icon: Image.asset(Images.star),
+                value: resProvider!.shopModel?.ratting?.toDouble().toStringAsFixed(1) ?? '',
+                label: getTranslated('ratting', context) ?? 'Rating',
+              ),
+              const SizedBox(width: Dimensions.space8),
+              _stat(
+                context,
+                icon: Image.asset(Images.shopReview),
+                value: NumberFormat.compact().format(resProvider!.shopModel?.rattingCount),
+                label: getTranslated('reviews', context)!,
+              ),
+              const SizedBox(width: Dimensions.space8),
+              Consumer<ShopProvider>(
+                  builder: (context, shop, _) {
+                    return _stat(
+                      context,
+                      icon: Image.asset(Images.shopProduct),
+                      value: shop.serviceCount.toString(),
+                      label: getTranslated('services', context)!,
+                    );
+                  }),
+            ],
+          ),
         ],
       ),
     ):const CustomLoader();
   }
-}
 
+  Widget _infoLine(BuildContext context, String icon, String text) {
+    return Row(crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(width: 18, height: 18, child: Image.asset(icon)),
+        const SizedBox(width: Dimensions.space8),
+        Expanded(
+          child: Text(text,
+            style: robotoRegular.copyWith(color: ColorResources.textSecondary(context)), maxLines: 2,
+            overflow: TextOverflow.ellipsis,),
+        ),
+      ],
+    );
+  }
+
+  Widget _stat(BuildContext context, {required Widget icon, required String value, required String label}) {
+    final Widget tile = Container(
+      padding: const EdgeInsets.symmetric(vertical: Dimensions.space12, horizontal: Dimensions.space8),
+      decoration: BoxDecoration(
+        color: ColorResources.surfaceVariant(context),
+        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+      ),
+      child: Column(
+        children: [
+          SizedBox(width: 16, height: 16, child: icon),
+          const SizedBox(height: Dimensions.space4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value,
+                style: ubuntuTitle.copyWith(color: ColorResources.textPrimary(context))),
+          ),
+          Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: ubuntuCaption.copyWith(color: ColorResources.textSecondary(context))),
+        ],
+      ),
+    );
+    return Expanded(child: tile);
+  }
+}

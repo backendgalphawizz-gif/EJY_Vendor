@@ -39,8 +39,8 @@ class MyNotification {
   static Future<void> initialize(
       FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin) async {
     await _bootstrapPlugin(flutterLocalNotificationsPlugin);
-    await _requestPermissions(flutterLocalNotificationsPlugin);
     await _configureFirebaseMessaging(flutterLocalNotificationsPlugin);
+    await _requestPermissions(flutterLocalNotificationsPlugin);
   }
 
   static Future<void> _bootstrapPlugin(
@@ -84,26 +84,41 @@ class MyNotification {
 
   static Future<void> _requestPermissions(
       FlutterLocalNotificationsPlugin plugin) async {
-    await FirebaseMessaging.instance.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-      provisional: false,
-    );
-
-    if (Platform.isAndroid) {
-      final androidPlugin =
-          plugin.resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>();
-      await androidPlugin?.requestNotificationsPermission();
-    }
-
-    if (Platform.isIOS) {
-      await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
+    try {
+      await FirebaseMessaging.instance.requestPermission(
         alert: true,
         badge: true,
         sound: true,
+        provisional: false,
       );
+    } catch (e) {
+      if (kDebugMode) {
+        print('FCM requestPermission failed: $e');
+      }
+    }
+
+    if (Platform.isAndroid) {
+      try {
+        final androidPlugin =
+            plugin.resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin>();
+        await androidPlugin?.requestNotificationsPermission();
+      } catch (e) {
+        if (kDebugMode) {
+          print('Local notification permission failed: $e');
+        }
+      }
+    }
+
+    if (Platform.isIOS) {
+      try {
+        await FirebaseMessaging.instance
+            .setForegroundNotificationPresentationOptions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+      } catch (_) {}
     }
   }
 
@@ -111,8 +126,11 @@ class MyNotification {
       FlutterLocalNotificationsPlugin plugin) async {
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       if (kDebugMode) {
-        print('FCM foreground: ${message.data}');
+        print('FCM foreground: ${message.notification?.title} ${message.data}');
       }
+      // iOS already shows notification messages in foreground via
+      // setForegroundNotificationPresentationOptions.
+      if (Platform.isIOS && message.notification != null) return;
       showNotification(message, plugin);
     });
 
@@ -335,10 +353,12 @@ class MyNotification {
 @pragma('vm:entry-point')
 Future<void> myBackgroundMessageHandler(RemoteMessage message) async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  if (Firebase.apps.isEmpty) {
+    await Firebase.initializeApp();
+  }
 
   if (kDebugMode) {
-    print('FCM background: ${message.data}');
+    print('FCM background: ${message.notification?.title} ${message.data}');
   }
 
   final plugin = FlutterLocalNotificationsPlugin();

@@ -13,6 +13,27 @@ class Dimensions {
 
 
   static const double radiusSmall = 5.0;
+  static const double radiusExtraSmall = 4.0;
+  static const double radiusMedium = 8.0;
+  static const double radiusDefault = 12.0;
+  static const double radiusLarge = 16.0;
+  static const double radiusExtraLarge = 24.0;
+  static const double radiusPill = 100.0;
+
+  static const double space4 = 4.0;
+  static const double space8 = 8.0;
+  static const double space12 = 12.0;
+  static const double space16 = 16.0;
+  static const double space20 = 20.0;
+  static const double space24 = 24.0;
+  static const double space32 = 32.0;
+
+  static const double buttonHeight = 48.0;
+  static const double buttonHeightSmall = 40.0;
+  static const double inputHeight = 48.0;
+  static const double appBarHeight = 56.0;
+  static const double maxContentWidth = 520.0;
+
   static const double paddingSizeVeryTiny = 2.0;
   static const double paddingSizeOrder = 4.0;
   static const double paddingSizeExtraSmall = 5.0;
