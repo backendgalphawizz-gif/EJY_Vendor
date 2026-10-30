@@ -68,6 +68,8 @@ class WalletData {
   String? remark;
   String? status;
   String? paymentMethod;
+  String? bookingName;
+  String? bookingId;
 
   WalletData({
     this.source,
@@ -85,6 +87,8 @@ class WalletData {
     this.remark,
     this.status,
     this.paymentMethod,
+    this.bookingName,
+    this.bookingId,
   });
 
   factory WalletData.fromJson(Map<String, dynamic> json) {
@@ -104,6 +108,8 @@ class WalletData {
       remark: WalletTransactionDisplayHelper.parseString(json['remark']),
       status: WalletTransactionDisplayHelper.parseString(json['status']),
       paymentMethod: WalletTransactionDisplayHelper.parsePaymentMethod(json),
+      bookingName: WalletTransactionDisplayHelper.parseBookingName(json),
+      bookingId: WalletTransactionDisplayHelper.parseBookingId(json),
     );
   }
 

@@ -782,6 +782,12 @@
       "languageVersion": "2.15"
     },
     {
+      "name": "in_app_update",
+      "rootUri": "file:///C:/Users/windows%2011/AppData/Local/Pub/Cache/hosted/pub.dev/in_app_update-4.2.5",
+      "packageUri": "lib/",
+      "languageVersion": "2.17"
+    },
+    {
       "name": "intl",
       "rootUri": "file:///C:/Users/windows%2011/AppData/Local/Pub/Cache/hosted/pub.dev/intl-0.19.0",
       "packageUri": "lib/",
@@ -1394,7 +1400,7 @@
       "languageVersion": "2.12"
     }
   ],
-  "generated": "2026-10-06T07:05:43.823445Z",
+  "generated": "2026-10-30T10:36:19.151631Z",
   "generator": "pub",
   "generatorVersion": "3.7.0",
   "flutterRoot": "file:///C:/src/flutter_windows_3.29.0-stable/flutter",

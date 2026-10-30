@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
@@ -5,7 +6,14 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sixvalley_vendor_app/helper/booking_fetch_helper.dart';
+import 'package:sixvalley_vendor_app/helper/booking_payment_helper.dart';
 import 'package:sixvalley_vendor_app/helper/booking_status_helper.dart';
+import 'package:sixvalley_vendor_app/helper/booking_status_update_helper.dart';
+import 'package:sixvalley_vendor_app/provider/profile_provider.dart';
+import 'package:sixvalley_vendor_app/view/base/booking_payment_info_section.dart';
+import 'package:sixvalley_vendor_app/view/base/booking_status_timeline.dart';
+import 'package:sixvalley_vendor_app/view/base/insufficient_wallet_bottom_sheet.dart';
 import 'package:sixvalley_vendor_app/utill/app_constants.dart';
 import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/view/base/app_loading.dart';
@@ -21,14 +29,10 @@ import '../../../provider/splash_provider.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
 import '../Service/RescheduleModel.dart';
-import 'app_token_data.dart';
-
 class BookingDetailsScreen extends StatefulWidget {
   final Data? bookingData;
-  final int status;
 
-  const BookingDetailsScreen(
-      {Key? key, required this.bookingData, required this.status})
+  const BookingDetailsScreen({Key? key, required this.bookingData})
       : super(key: key);
 
   @override
@@ -37,17 +41,41 @@ class BookingDetailsScreen extends StatefulWidget {
 
 class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
   bool _isLoading = false;
-  int? _updatedStatus;
+  Data? _booking;
+  Timer? _refreshTimer;
 
-  int get _effectiveStatus {
-    if (_updatedStatus != null) return _updatedStatus!;
-    return BookingStatusHelper.normalizeCode(
-      widget.bookingData?.status ?? widget.status,
-    );
+  @override
+  void initState() {
+    super.initState();
+    _booking = widget.bookingData;
+    _refreshTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      _refreshBooking();
+    });
   }
 
-  bool get _isTerminalStatus =>
-      BookingStatusHelper.isTerminal(_effectiveStatus);
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refreshBooking() async {
+    final id = _booking?.id?.toString() ?? _booking?.bookingId;
+    if (id == null || id.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString(AppConstants.token) ?? '';
+      final fresh = await BookingFetchHelper.findById(
+        token: token,
+        bookingId: id,
+      );
+      if (!mounted || fresh == null) return;
+      setState(() => _booking = fresh);
+    } catch (_) {}
+  }
+
+  int get _effectiveStatus =>
+      BookingStatusHelper.normalizeCode(_booking?.status);
 
   String _formatDateTime(DateTime? dateTime) {
     if (dateTime == null) return 'N/A';
@@ -62,11 +90,14 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     final imageBase = Provider.of<SplashProvider>(context, listen: false)
         .baseUrls
         ?.productImageUrl;
-    return widget.bookingData?.resolvedServiceImageUrls(imageBase) ?? [];
+    return _booking?.resolvedServiceImageUrls(imageBase) ?? [];
   }
 
-  Widget _statusChip(int? status) {
-    return StatusChip.booking(status);
+  Widget _statusChip() {
+    return StatusChip.booking(
+      _booking?.status,
+      statusLabel: _booking?.statusLabel,
+    );
   }
 
   BoxDecoration _cardDecoration() {
@@ -212,12 +243,22 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
             ],
           ),
         ),
+        if (booking?.adminCommission != null)
+          Padding(
+            padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
+            child: _infoRow(
+              Icons.percent_outlined,
+              'Commission',
+              BookingPaymentHelper.rupee(booking!.adminCommission!),
+            ),
+          ),
         if (booking?.transactionId != null &&
             booking!.transactionId!.trim().isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
             child: _infoRow(Icons.tag, 'Transaction ID', booking.transactionId),
           ),
+        if (booking != null) BookingPaymentInfoSection(booking: booking),
       ],
     );
   }
@@ -247,7 +288,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                   ),
                 ),
                 const SizedBox(width: Dimensions.space8),
-                _statusChip(_effectiveStatus),
+                _statusChip(),
               ],
             ),
             const SizedBox(height: Dimensions.space12),
@@ -295,8 +336,16 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
             _divider(),
             _sectionTitle('Schedule', Icons.event_outlined),
             const SizedBox(height: Dimensions.space8),
-            _infoRow(
-                Icons.access_time, 'Booking Time', booking?.formattedSchedule),
+            _infoRow(Icons.access_time, 'Booking Time',
+                booking?.relativeScheduleLabel),
+            if (booking?.startsInLabel != null)
+              Padding(
+                padding: const EdgeInsets.only(top: Dimensions.space8),
+                child: StatusChip(
+                  label: booking!.startsInLabel!,
+                  color: ColorResources.info,
+                ),
+              ),
             // _infoRow(Icons.schedule, 'Time Slot', booking?.formattedTimeSlot),
             // _infoRow(
             //   Icons.event,
@@ -366,7 +415,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
               padding:
                   const EdgeInsets.symmetric(horizontal: Dimensions.space16),
               child: Text(
-                widget.bookingData?.displayServiceName ?? 'Service Booking',
+                _booking?.displayServiceName ?? 'Service Booking',
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -441,110 +490,180 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     );
   }
 
-  Widget _buildActionButtons(Data? booking) {
+  Widget _actionButton({
+    required int statusCode,
+    required bool isPrimary,
+    required VoidCallback onTap,
+    LockedBookingStatus? lock,
+  }) {
+    const Size buttonSize = Size.fromHeight(Dimensions.buttonHeight);
+    final label = BookingStatusHelper.actionLabelFor(
+      statusCode,
+      currentStatus: _effectiveStatus,
+    );
+    final isCancel = statusCode == BookingStatusHelper.cancelled;
+    final locked = lock != null;
+    final caption = lock?.availableAtDisplay;
+    void onLockedTap() {
+      final text = lock?.message ??
+          (caption == null
+              ? 'This action is not available yet.'
+              : 'Available from $caption');
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    }
+
+    Widget button;
+    if (isPrimary && !isCancel) {
+      button = SizedBox(
+        width: double.infinity,
+        child: ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            minimumSize: buttonSize,
+            backgroundColor: locked ? ColorResources.hintTextColor : null,
+            foregroundColor: locked ? Colors.white : null,
+          ),
+          onPressed: locked ? onLockedTap : onTap,
+          child: Text(label, style: robotoMedium),
+        ),
+      );
+    } else {
+      button = SizedBox(
+        width: double.infinity,
+        child: OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            minimumSize: buttonSize,
+            foregroundColor: locked
+                ? ColorResources.hintTextColor
+                : (isCancel
+                    ? ColorResources.danger
+                    : Theme.of(context).primaryColor),
+            side: BorderSide(
+              color: locked
+                  ? ColorResources.hintTextColor
+                  : (isCancel
+                      ? ColorResources.danger.withOpacity(.6)
+                      : ColorResources.border(context)),
+            ),
+          ),
+          onPressed: locked ? onLockedTap : onTap,
+          child: Text(label, style: robotoMedium),
+        ),
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        button,
+        if (locked && caption != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              'Available from $caption',
+              textAlign: TextAlign.center,
+              style: ubuntuCaption.copyWith(
+                color: ColorResources.textSecondary(context),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildActionButtons() {
     final BoxDecoration barDecoration = BoxDecoration(
       color: ColorResources.surface(context),
       border: Border(top: BorderSide(color: ColorResources.border(context))),
     );
-    const Size buttonSize = Size.fromHeight(Dimensions.buttonHeight);
+    final next = BookingStatusHelper.actionableStatuses(
+      _booking?.nextStatuses ?? const <int>[],
+      _effectiveStatus,
+    );
 
     if (_isLoading) {
       return Container(
         decoration: barDecoration,
         padding: const EdgeInsets.all(Dimensions.space16),
-        child: const SafeArea(top: false, child: AppLoading(padding: EdgeInsets.all(Dimensions.space8))),
+        child: const SafeArea(
+          top: false,
+          child: AppLoading(padding: EdgeInsets.all(Dimensions.space8)),
+        ),
       );
     }
 
-    if (_isTerminalStatus) return const SizedBox.shrink();
+    if (next.isEmpty) return const SizedBox.shrink();
 
-    final status = _effectiveStatus;
-    final isPending = BookingStatusHelper.isPending(status);
-    final isConfirmed = BookingStatusHelper.isConfirmed(status);
-
-    if (!isPending && !isConfirmed) return const SizedBox.shrink();
+    final primary = BookingStatusHelper.primaryNextStatus(next);
+    final ordered =
+        BookingStatusHelper.sortActionsForDisplay(next, _effectiveStatus);
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(Dimensions.space16, Dimensions.space12,
-          Dimensions.space16, Dimensions.space12),
+      padding: const EdgeInsets.fromLTRB(
+        Dimensions.space16,
+        Dimensions.space12,
+        Dimensions.space16,
+        Dimensions.space12,
+      ),
       decoration: barDecoration,
       child: SafeArea(
         top: false,
-        child: isPending
-            ? Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: ColorResources.danger,
-                        side: BorderSide(
-                            color: ColorResources.danger.withOpacity(.6)),
-                        minimumSize: buttonSize,
-                      ),
-                      icon: const Icon(Icons.close_rounded, size: 18),
-                      onPressed: () => _showConfirmDialog(
-                        title: 'Cancel Booking',
-                        message:
-                            'Are you sure you want to cancel this booking?',
-                        onConfirm: () => _updateBookingStatus(
-                          status: '4',
-                          id: booking?.id.toString(),
-                        ),
-                      ),
-                      label: Text('Cancel', style: robotoMedium),
-                    ),
-                  ),
-                  const SizedBox(width: Dimensions.space12),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(minimumSize: buttonSize),
-                      icon: const Icon(Icons.check_rounded, size: 18),
-                      onPressed: () => _showConfirmDialog(
-                        title: 'Accept Booking',
-                        message:
-                            'Are you sure you want to accept this booking?',
-                        onConfirm: () => _updateBookingStatus(
-                          status: '1',
-                          id: booking?.id.toString(),
-                        ),
-                      ),
-                      label: Text(
-                        'Accept',
-                        style: robotoMedium,
-                      ),
-                    ),
-                  ),
-                ],
-              )
-            : SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: buttonSize,
-                    backgroundColor: ColorResources.success,
-                  ),
-                  icon: const Icon(Icons.task_alt_rounded, size: 18),
-                  onPressed: () => _showConfirmDialog(
-                    title: 'Complete Booking',
-                    message: 'Mark this booking as completed?',
-                    onConfirm: () => _updateBookingStatus(
-                      status: '2',
-                      id: booking?.id.toString(),
-                    ),
-                  ),
-                  label: Text(
-                    'Mark as Complete',
-                    style: robotoMedium,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_booking != null &&
+                BookingPaymentHelper.isCash(_booking!) &&
+                next.contains(BookingStatusHelper.confirmed))
+              Padding(
+                padding: const EdgeInsets.only(bottom: Dimensions.space8),
+                child: Text(
+                  BookingPaymentHelper.cashAcceptNote,
+                  style: ubuntuCaption.copyWith(
+                    color: ColorResources.textSecondary(context),
                   ),
                 ),
               ),
+            for (final code in ordered) ...[
+              _actionButton(
+                statusCode: code,
+                isPrimary: code == primary,
+                lock: _booking?.lockFor(code),
+                onTap: () => _showConfirmDialog(
+                  title: BookingStatusHelper.confirmTitleFor(
+                    code,
+                    currentStatus: _effectiveStatus,
+                  ),
+                  message: code == BookingStatusHelper.completed &&
+                          _booking != null
+                      ? BookingPaymentHelper.completeConfirm(_booking!)
+                      : BookingStatusHelper.confirmMessageFor(code),
+                  onConfirm: () => _updateBookingStatus(status: code),
+                ),
+              ),
+              if (code != ordered.last)
+                const SizedBox(height: Dimensions.space8),
+            ],
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildStatusTimelineSection() {
+    if (_booking == null) return const SizedBox.shrink();
+    return _sectionCard(
+      title: 'Service Progress',
+      icon: Icons.timeline_rounded,
+      children: [
+        BookingStatusTimeline(booking: _booking!),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final booking = widget.bookingData;
+    final booking = _booking;
 
     return Scaffold(
       backgroundColor: ColorResources.getHomeBg(context),
@@ -552,7 +671,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         title: 'Booking Details',
         isBackButtonExist: true,
       ),
-      bottomNavigationBar: _buildActionButtons(booking),
+      bottomNavigationBar: _buildActionButtons(),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(Dimensions.space16),
         child: Center(
@@ -565,6 +684,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                 const SizedBox(height: Dimensions.space16),
                 _buildUnifiedBookingCard(booking),
                 const SizedBox(height: Dimensions.space8),
+                _buildStatusTimelineSection(),
               ],
             ),
           ),
@@ -598,7 +718,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         ),
       );
       request.fields.addAll({
-        'service_id': widget.bookingData!.serviceId.toString(),
+        'service_id': _booking!.serviceId.toString(),
         'date': formattedDate,
       });
 
@@ -691,7 +811,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                             onTap: () {
                               _rescheduleBooking(
                                 bookingdate: selectedDate ?? DateTime.now(),
-                                id: widget.bookingData!.id.toString(),
+                                id: _booking!.id.toString(),
                                 slotid: rescheduleModel.data[index].slotId
                                     .toString(),
                               );
@@ -785,41 +905,83 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     }
   }
 
-  Future<void> _updateBookingStatus(
-      {required String status, String? id}) async {
+  Future<void> _updateBookingStatus({required int status}) async {
+    final bookingId = _booking?.id;
+    if (bookingId == null) return;
+    if (status == BookingStatusHelper.completed &&
+        !BookingStatusHelper.isStarted(_effectiveStatus)) {
+      _showError('Start the service before marking it complete.');
+      return;
+    }
+
     setState(() => _isLoading = true);
 
     try {
-      var userId = await MyToken.getUserID();
       SharedPreferences prefs = await SharedPreferences.getInstance();
-      var token = prefs.getString(AppConstants.token) ?? "";
+      var token = prefs.getString(AppConstants.token) ?? '';
 
-      var headers = {'Authorization': 'Bearer $token'};
-      var request = http.MultipartRequest(
-        'POST',
-        Uri.parse(
-          'https://eyjtent.com/api/v3/seller/services/update_booking_status',
-        ),
+      final result = await BookingStatusUpdateHelper.update(
+        token: token,
+        bookingId: bookingId,
+        status: status,
+        current: _booking,
       );
-      request.fields.addAll({'booking_id': id ?? '', 'status': status});
-      request.headers.addAll(headers);
 
-      http.StreamedResponse response = await request.send();
+      if (!mounted) return;
 
-      if (response.statusCode == 200) {
-        var reslut = await response.stream.bytesToString();
-        print(reslut);
-        if (mounted) {
-          setState(() => _updatedStatus = int.tryParse(status));
-          Navigator.pop(context);
+      if (result.tooEarly) {
+        if (result.booking != null) {
+          setState(() => _booking = result.booking);
         }
-      } else {
-        _showError("Failed to update booking status.");
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(
+              status == BookingStatusHelper.started
+                  ? 'Too early to start'
+                  : 'Too early',
+            ),
+            content: Text(result.message),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
+
+      if (result.insufficientWallet && result.walletInfo != null) {
+        await InsufficientWalletBottomSheet.show(
+          context,
+          message: result.message,
+          info: result.walletInfo!,
+          onFunded: () async {
+            if (!mounted) return;
+            await Provider.of<ProfileProvider>(context, listen: false)
+                .getSellerInfo();
+          },
+        );
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.message)),
+      );
+
+      if (result.success && result.booking != null) {
+        setState(() => _booking = result.booking);
+        if (status == BookingStatusHelper.completed) {
+          await Provider.of<ProfileProvider>(context, listen: false)
+              .getSellerInfo();
+        }
       }
     } catch (e) {
-      _showError("An error occurred: $e");
+      _showError('An error occurred: $e');
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 

@@ -1,7 +1,7 @@
 name: sixvalley_vendor_app
 description: A new Flutter application.
 publish_to: 'none'
-version: 1.0.4+19
+version: 1.0.5+24
 
 environment:
   sdk: '>=2.12.0 <4.0.0'
@@ -75,6 +75,7 @@ dependencies:
   flutter_google_maps_webservices: any
   sms_autofill: ^2.4.1
   map_location_picker: ^2.0.0+2
+  in_app_update: ^4.2.3
 
 
 

@@ -44,6 +44,9 @@ class SellerModel {
   String? shopLogo;
   String? shopBanner;
   String? shopBottomBanner;
+  double? walletTotalEarning;
+  double? reservedCashCommission;
+  double? walletWithdrawableAmount;
 
   SellerModel(
       {this.id,
@@ -116,6 +119,9 @@ class SellerModel {
         json['wallet_maintain']);
     certificate = _asString(json['certificate']);
     earning_wallet = _asDouble(json['earning_wallet']) ?? 0;
+    walletTotalEarning = _asDouble(json['wallet_total_earning']);
+    reservedCashCommission = _asDouble(json['reserved_cash_commission']);
+    walletWithdrawableAmount = _asDouble(json['wallet_withdrawable_amount']);
     salesCommissionPercentage = _asDouble(json['sales_commission_percentage']);
     gst = _asString(json['gst'] ?? json['gst_number']);
     productCount = _asInt(json['product_count']);
@@ -170,6 +176,26 @@ class SellerModel {
       shopBanner = _asString(shop['banner']);
       shopBottomBanner = _asString(shop['bottom_banner']);
     }
+  }
+
+  double get displayWalletBalance =>
+      walletTotalEarning ?? wallet?.totalEarning ?? earning_wallet ?? 0;
+
+  double get reservedCash => reservedCashCommission ?? 0;
+
+  double get withdrawableAmount =>
+      walletWithdrawableAmount ?? displayWalletBalance;
+
+  String withdrawLimitMessage() {
+    String money(double value) {
+      final abs = value.abs();
+      final text = abs == abs.roundToDouble()
+          ? abs.toStringAsFixed(0)
+          : abs.toStringAsFixed(2);
+      return '₹$text';
+    }
+
+    return 'You can withdraw up to ${money(withdrawableAmount)}. ${money(reservedCash)} is reserved for your active cash bookings.';
   }
 
   static String? _resolveImageField(

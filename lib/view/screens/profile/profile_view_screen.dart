@@ -152,7 +152,7 @@ class ProfileScreenViewState extends State<ProfileScreenView> {
                     InfoItem(
                         icon: Images.totalEarnIcon,
                         title: 'withdrawable_balance',
-                        amount: (user.wallet?.totalEarning ?? 0).toString(),
+                        amount: user.withdrawableAmount.toString(),
                         isMoney: true),
                     const SizedBox(height: Dimensions.space16),
                     const ThemeChanger(),

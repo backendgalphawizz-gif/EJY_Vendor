@@ -259,7 +259,14 @@ class ProfileProvider with ChangeNotifier {
 
       inputValueList.clear();
       final message = _extractResponseMessage(apiResponse);
-      if (message != null && message.isNotEmpty) {
+      if (message != null &&
+          message.toLowerCase().contains('invalid withdraw request')) {
+        showCustomSnackBar(
+          userInfoModel?.withdrawLimitMessage() ?? message,
+          context,
+          isToaster: true,
+        );
+      } else if (message != null && message.isNotEmpty) {
         showCustomSnackBar(message, context, isToaster: true);
       } else {
         ApiChecker.checkApi(apiResponse);

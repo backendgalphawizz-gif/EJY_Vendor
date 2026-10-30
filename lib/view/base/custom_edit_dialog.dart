@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:sixvalley_vendor_app/helper/price_converter.dart';
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
 import 'package:sixvalley_vendor_app/provider/profile_provider.dart';
 import 'package:sixvalley_vendor_app/provider/splash_provider.dart';
@@ -27,6 +26,9 @@ class CustomEditDialogState extends State<CustomEditDialog> {
   @override
   void initState() {
     super.initState();
+    _balanceController.addListener(() {
+      if (mounted) setState(() {});
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = Provider.of<ProfileProvider>(context, listen: false);
       provider.resetWithdrawLoading();
@@ -350,15 +352,35 @@ class CustomEditDialogState extends State<CustomEditDialog> {
                 !_isSubmitting
                     ? Consumer<ProfileProvider>(
                         builder: (context, withdraw, _) {
-                        return InkWell(
-                          onTap: _isSubmitting
+                        final seller = withdraw.userInfoModel;
+                        final maxWithdraw = seller?.withdrawableAmount ?? 0;
+                        final entered =
+                            double.tryParse(_balanceController.text.trim()) ??
+                                0;
+                        final overLimit =
+                            _balanceController.text.trim().isNotEmpty &&
+                                entered > maxWithdraw;
+                        return Column(
+                          children: [
+                            if (overLimit)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Text(
+                                  seller?.withdrawLimitMessage() ??
+                                      'Amount is above the withdrawable balance.',
+                                  textAlign: TextAlign.center,
+                                  style: robotoRegular.copyWith(
+                                    color: ColorResources.danger,
+                                    fontSize: Dimensions.fontSizeSmall,
+                                  ),
+                                ),
+                              ),
+                            InkWell(
+                          onTap: _isSubmitting || overLimit
                               ? null
                               : () {
                             bool haveBlankTitle = false;
 
-                            double myBal =
-                                withdraw.userInfoModel!.wallet!.totalEarning ??
-                                    0;
                             if (_balanceController.text.isEmpty) {
                               showCustomSnackBar(
                                   getTranslated(
@@ -395,17 +417,10 @@ class CustomEditDialogState extends State<CustomEditDialog> {
                               return;
                             }
 
-                            double maintain = double.parse(withdraw
-                                    .userInfoModel!.wallet_maintain
-                                    .toString()) ??
-                                0.0;
-
-                            double checkBaintain =
-                                myBal - double.parse(_balanceController.text);
-
-                            if (checkBaintain < maintain) {
+                            if (entered > maxWithdraw) {
                               showCustomSnackBar(
-                                  "Maintain minimum balance is $maintain ",
+                                  seller?.withdrawLimitMessage() ??
+                                      'Amount is above the withdrawable balance.',
                                   context,
                                   isToaster: true);
                               return;
@@ -430,7 +445,9 @@ class CustomEditDialogState extends State<CustomEditDialog> {
                             }
                           },
                           child: Card(
-                            color: Theme.of(context).primaryColor,
+                            color: overLimit
+                                ? ColorResources.hintTextColor
+                                : Theme.of(context).primaryColor,
                             child: SizedBox(
                               height: 40,
                               child: Center(
@@ -442,6 +459,8 @@ class CustomEditDialogState extends State<CustomEditDialog> {
                               ),
                             ),
                           ),
+                        ),
+                          ],
                         );
                       })
                     : Center(
@@ -468,15 +487,13 @@ class CustomEditDialogState extends State<CustomEditDialog> {
           isToaster: true);
       return;
     }
-    if (bal >
-        double.parse(PriceConverter.convertPriceWithoutSymbol(
-            context,
-            Provider.of<ProfileProvider>(context, listen: false)
-                .userInfoModel!
-                .wallet!
-                .totalEarning))) {
+    final seller = Provider.of<ProfileProvider>(context, listen: false)
+        .userInfoModel;
+    if (bal > (seller?.withdrawableAmount ?? 0)) {
       showCustomSnackBar(
-          getTranslated('insufficient_balance', context), context,
+          seller?.withdrawLimitMessage() ??
+              getTranslated('insufficient_balance', context),
+          context,
           isToaster: true);
       return;
     }

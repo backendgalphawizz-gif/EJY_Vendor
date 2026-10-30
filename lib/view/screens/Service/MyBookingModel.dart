@@ -64,6 +64,15 @@ String? _encodeImagesField(dynamic value) {
   return value.toString();
 }
 
+List<int> _parseIntList(dynamic raw) {
+  if (raw == null) return [];
+  if (raw is! List) return [];
+  return raw
+      .map((e) => _parseInt(e))
+      .whereType<int>()
+      .toList();
+}
+
 List<String> _collectImagePaths({String? thumbnail, String? imagesRaw}) {
   final paths = <String>[];
   void add(String? path) {
@@ -97,6 +106,42 @@ Service? _parseService(Map<String, dynamic> json) {
     return Service.fromJson(_asStringMap(serviceJson));
   }
   return null;
+}
+
+class LockedBookingStatus {
+  final int status;
+  final String? statusLabel;
+  final DateTime? availableAt;
+  final String? availableAtDisplay;
+  final String? message;
+
+  const LockedBookingStatus({
+    required this.status,
+    this.statusLabel,
+    this.availableAt,
+    this.availableAtDisplay,
+    this.message,
+  });
+
+  factory LockedBookingStatus.fromJson(Map<String, dynamic> json) {
+    return LockedBookingStatus(
+      status: BookingStatusHelper.normalizeCode(json['status']),
+      statusLabel: _parseString(json['status_label']),
+      availableAt: _parseDateTime(json['available_at']),
+      availableAtDisplay: _parseString(json['available_at_display']),
+      message: _parseString(json['message']),
+    );
+  }
+}
+
+List<LockedBookingStatus> _parseLockedStatuses(dynamic raw) {
+  if (raw is! List) return [];
+  final items = <LockedBookingStatus>[];
+  for (final item in raw) {
+    if (item is! Map) continue;
+    items.add(LockedBookingStatus.fromJson(_asStringMap(item)));
+  }
+  return items;
 }
 
 class MyBookingModel {
@@ -156,6 +201,13 @@ class Data {
     required this.latitude,
     required this.longitude,
     required this.status,
+    required this.statusLabel,
+    required this.nextStatuses,
+    required this.lockedStatuses,
+    required this.scheduledStartAt,
+    required this.onTheWayAt,
+    required this.startedAt,
+    required this.completedAt,
     required this.statusUpdateBy,
     required this.createdAt,
     required this.updatedAt,
@@ -212,6 +264,13 @@ class Data {
   final String? latitude;
   final String? longitude;
   final int? status;
+  final String? statusLabel;
+  final List<int> nextStatuses;
+  final List<LockedBookingStatus> lockedStatuses;
+  final DateTime? scheduledStartAt;
+  final DateTime? onTheWayAt;
+  final DateTime? startedAt;
+  final DateTime? completedAt;
   final dynamic statusUpdateBy;
   final DateTime? createdAt;
   final dynamic updatedAt;
@@ -331,9 +390,139 @@ class Data {
     return 'N/A';
   }
 
+  LockedBookingStatus? lockFor(int statusCode) {
+    for (final item in lockedStatuses) {
+      if (item.status == statusCode) return item;
+    }
+    return null;
+  }
+
+  bool isStatusLocked(int statusCode) => lockFor(statusCode) != null;
+
+  String get relativeScheduleLabel {
+    final slot = formattedTimeSlot;
+    final when = _relativeDayLabel();
+    if (when != null) {
+      if (slot.isNotEmpty) return '$when, $slot';
+      return when;
+    }
+    return formattedSchedule;
+  }
+
+  String? _relativeDayLabel() {
+    final date = scheduledStartAt ?? bookingDatetime;
+    if (date == null) return null;
+    final local = date.toLocal();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(local.year, local.month, local.day);
+    if (day == today) return 'Today';
+    if (day == today.add(const Duration(days: 1))) return 'Tomorrow';
+    return null;
+  }
+
+  String? get startsInLabel {
+    if (!isStatusLocked(BookingStatusHelper.started)) return null;
+    final start = scheduledStartAt;
+    if (start == null) return null;
+    final diff = start.toLocal().difference(DateTime.now());
+    if (diff.isNegative) return null;
+    if (diff.inDays >= 1) {
+      final days = diff.inDays;
+      return 'Starts in $days ${days == 1 ? 'day' : 'days'}';
+    }
+    final hours = diff.inHours;
+    final minutes = diff.inMinutes.remainder(60);
+    if (hours > 0 && minutes > 0) return 'Starts in ${hours}h ${minutes}m';
+    if (hours > 0) return 'Starts in ${hours}h';
+    if (minutes > 0) return 'Starts in ${minutes}m';
+    return 'Starts in less than a minute';
+  }
+
   String get formattedBookedOn {
     if (createdAt == null) return 'N/A';
     return DateFormat('dd/MM/yy hh:mm a').format(createdAt!.toLocal());
+  }
+
+  Data copyWithBookingFlow(Map<String, dynamic> json) {
+    return Data(
+      id: _parseInt(json['id']) ?? id,
+      bookingId: _parseString(json['booking_id'] ?? json['bookingId']) ??
+          bookingId,
+      userId: userId,
+      bookingType: bookingType,
+      employeeId: employeeId,
+      sellerId: sellerId,
+      serviceId: serviceId,
+      patientName: patientName,
+      patientAge: patientAge,
+      patientGender: patientGender,
+      patientEmail: patientEmail,
+      patientMobile: patientMobile,
+      houseNumber: houseNumber,
+      streetName: streetName,
+      locality: locality,
+      pincode: pincode,
+      area: area,
+      landmark: landmark,
+      complaint: complaint,
+      bookingDatetime: bookingDatetime,
+      slotId: slotId,
+      bookingTime: bookingTime,
+      tillTime: tillTime,
+      alternateDatetime: alternateDatetime,
+      paidAmount: paidAmount,
+      isPaid: isPaid,
+      couponCode: couponCode,
+      couponAmount: couponAmount,
+      walletAmount: walletAmount,
+      subTotalRaw: subTotalRaw,
+      discountAmountRaw: discountAmountRaw,
+      taxAmountRaw: taxAmountRaw,
+      paymentMethod: paymentMethod,
+      transactionId: transactionId,
+      googleAddress: googleAddress,
+      latitude: latitude,
+      longitude: longitude,
+      status: json.containsKey('status')
+          ? BookingStatusHelper.normalizeCode(json['status'])
+          : status,
+      statusLabel: _parseString(json['status_label']) ?? statusLabel,
+      nextStatuses: json.containsKey('next_statuses')
+          ? _parseIntList(json['next_statuses'])
+          : nextStatuses,
+      lockedStatuses: json.containsKey('locked_statuses')
+          ? _parseLockedStatuses(json['locked_statuses'])
+          : lockedStatuses,
+      scheduledStartAt: json.containsKey('scheduled_start_at')
+          ? _parseDateTime(json['scheduled_start_at'])
+          : scheduledStartAt,
+      onTheWayAt: json.containsKey('on_the_way_at')
+          ? _parseDateTime(json['on_the_way_at'])
+          : onTheWayAt,
+      startedAt: json.containsKey('started_at')
+          ? _parseDateTime(json['started_at'])
+          : startedAt,
+      completedAt: json.containsKey('completed_at')
+          ? _parseDateTime(json['completed_at'])
+          : completedAt,
+      statusUpdateBy: statusUpdateBy,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+      alternateMobile: alternateMobile,
+      city: city,
+      state: state,
+      images: images,
+      serviceName: serviceName,
+      serviceThumbnailFullUrl: serviceThumbnailFullUrl,
+      bookingDateDisplay: bookingDateDisplay,
+      timeSlotDisplay: timeSlotDisplay,
+      invoiceUrl: invoiceUrl,
+      sellerEarning: sellerEarning,
+      adminCommission: adminCommission,
+      user: user,
+      service: service,
+    );
   }
 
   ServiceOrderSummary get orderSummary {
@@ -416,6 +605,13 @@ class Data {
       latitude: _parseString(json["latitude"]),
       longitude: _parseString(json["longitude"]),
       status: BookingStatusHelper.normalizeCode(json["status"]),
+      statusLabel: _parseString(json["status_label"]),
+      nextStatuses: _parseIntList(json["next_statuses"]),
+      lockedStatuses: _parseLockedStatuses(json["locked_statuses"]),
+      scheduledStartAt: _parseDateTime(json["scheduled_start_at"]),
+      onTheWayAt: _parseDateTime(json["on_the_way_at"]),
+      startedAt: _parseDateTime(json["started_at"]),
+      completedAt: _parseDateTime(json["completed_at"]),
       statusUpdateBy: json["status_update_by"],
       createdAt: _parseDateTime(json["created_at"]),
       updatedAt: json["updated_at"],
@@ -433,7 +629,8 @@ class Data {
           json["booking_time_display"]),
       invoiceUrl: _parseString(json["invoice_url"]),
       sellerEarning: _parseDouble(json["seller_earning"]),
-      adminCommission: _parseDouble(json["admin_commission"]),
+      adminCommission: _parseDouble(
+          json["admin_commission"] ?? json["commission"] ?? json["adminCommission"]),
       user: json["user"] == null
           ? null
           : User.fromJson(_asStringMap(json["user"])),

@@ -5,14 +5,28 @@ import 'package:sixvalley_vendor_app/utill/styles.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_button.dart';
 
 class AddMoneyDialog extends StatefulWidget {
-  const AddMoneyDialog({Key? key}) : super(key: key);
+  final double? initialAmount;
+
+  const AddMoneyDialog({Key? key, this.initialAmount}) : super(key: key);
 
   @override
   State<AddMoneyDialog> createState() => _AddMoneyDialogState();
 }
 
 class _AddMoneyDialogState extends State<AddMoneyDialog> {
-  final TextEditingController _controller = TextEditingController();
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialAmount;
+    final text = initial == null || initial <= 0
+        ? ''
+        : (initial == initial.roundToDouble()
+            ? initial.toStringAsFixed(0)
+            : initial.toStringAsFixed(2));
+    _controller = TextEditingController(text: text);
+  }
 
   @override
   void dispose() {

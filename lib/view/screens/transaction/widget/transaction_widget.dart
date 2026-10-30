@@ -4,7 +4,6 @@ import 'package:sixvalley_vendor_app/helper/wallet_transaction_display_helper.da
 import 'package:sixvalley_vendor_app/data/model/response/transaction_model.dart';
 import 'package:sixvalley_vendor_app/helper/date_converter.dart';
 import 'package:sixvalley_vendor_app/helper/price_converter.dart';
-import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
 import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
@@ -33,6 +32,8 @@ class TransactionWidget extends StatelessWidget {
       source: transactionModel.source,
       referralFName: transactionModel.referralFName,
       referralLName: transactionModel.referralLName,
+      bookingName: transactionModel.bookingName,
+      bookingId: transactionModel.bookingId,
     );
   }
 }
@@ -88,6 +89,8 @@ class TransactionGetWalletWidget extends StatelessWidget {
       source: transactionModel!.source,
       referralFName: transactionModel!.referralFName,
       referralLName: transactionModel!.referralLName,
+      bookingName: transactionModel!.bookingName,
+      bookingId: transactionModel!.bookingId,
     );
   }
 }
@@ -106,6 +109,8 @@ class WalletTransactionEntryCard extends StatelessWidget {
   final String? source;
   final String? referralFName;
   final String? referralLName;
+  final String? bookingName;
+  final String? bookingId;
 
   const WalletTransactionEntryCard({
     Key? key,
@@ -122,6 +127,8 @@ class WalletTransactionEntryCard extends StatelessWidget {
     this.source,
     this.referralFName,
     this.referralLName,
+    this.bookingName,
+    this.bookingId,
   }) : super(key: key);
 
   int get _statusIconType {
@@ -147,39 +154,79 @@ class WalletTransactionEntryCard extends StatelessWidget {
     return ColorResources.warning;
   }
 
-  bool get _isDebit => type?.toLowerCase() == 'debit';
+  WalletRemarkDisplay get _remarkStyle =>
+      WalletTransactionDisplayHelper.resolveRemark(
+        remark: remark,
+        type: type,
+        amount: amount,
+      );
+
+  bool get _isDebit {
+    final value = type?.trim().toLowerCase();
+    if (value == 'debit') return true;
+    if (value == 'credit') return false;
+    return _remarkStyle.kind == 'debit';
+  }
 
   Color _amountColor(BuildContext context) {
-    if (_isDebit) return ColorResources.danger;
-    return ColorResources.success;
+    return _isDebit ? ColorResources.danger : ColorResources.success;
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!_remarkStyle.showRow) return const SizedBox.shrink();
     final amountValue = amount ?? 0;
     final dateText = _formatDate(createdAt);
     final referralName = [referralFName, referralLName]
         .where((e) => WalletTransactionDisplayHelper.isDisplayable(e))
         .join(' ');
-    final showCustomer =
+    final addMoney = WalletTransactionDisplayHelper.isAddMoney(remark);
+    final bookingTxn = WalletTransactionDisplayHelper.isBookingRemark(remark);
+    final resolvedBookingId = WalletTransactionDisplayHelper.isDisplayable(bookingId)
+        ? bookingId
+        : WalletTransactionDisplayHelper.parseBookingId(
+            const {},
+            remark: remark,
+          );
+    final resolvedBookingName =
+        WalletTransactionDisplayHelper.isDisplayable(bookingName)
+            ? bookingName
+            : null;
+    final paymentLabel =
+        WalletTransactionDisplayHelper.paymentLabel(paymentMethod);
+    final showCustomer = !addMoney &&
+        !bookingTxn &&
         WalletTransactionDisplayHelper.isDisplayable(customerName);
-    final showSource = WalletTransactionDisplayHelper.isDisplayable(source);
-    final showPaidAmount =
+    final showSource = !addMoney &&
+        !bookingTxn &&
+        WalletTransactionDisplayHelper.isDisplayable(source);
+    final showPaidAmount = !addMoney &&
         WalletTransactionDisplayHelper.isDisplayableAmount(paidAmount);
     final showCommission =
         WalletTransactionDisplayHelper.isDisplayableAmount(commission);
-    final showPaymentMethod =
-        WalletTransactionDisplayHelper.isDisplayable(paymentMethod);
-    final showReferral = referralName.isNotEmpty;
-    final showRemark = WalletTransactionDisplayHelper.isDisplayable(remark);
+    final showPaymentMethod = paymentLabel != null;
+    final showBookingName = bookingTxn &&
+        WalletTransactionDisplayHelper.isDisplayable(resolvedBookingName);
+    final showBookingId = bookingTxn &&
+        WalletTransactionDisplayHelper.isDisplayable(resolvedBookingId);
+    final showTxnId = WalletTransactionDisplayHelper.isDisplayable(displayId) &&
+        displayId != '-';
+    final showReferral = !addMoney && !bookingTxn && referralName.isNotEmpty;
     final showStatus = WalletTransactionDisplayHelper.isDisplayable(status);
     final hasDetails = showCustomer ||
         showSource ||
         showPaidAmount ||
         showCommission ||
         showPaymentMethod ||
-        showReferral;
+        showReferral ||
+        showBookingName ||
+        showBookingId ||
+        showTxnId;
     final Color amountColor = _amountColor(context);
+    final heading = WalletTransactionDisplayHelper.headingFor(
+      remark: remark,
+      displayId: displayId,
+    );
 
     return Container(
       margin: const EdgeInsets.fromLTRB(
@@ -216,7 +263,7 @@ class WalletTransactionEntryCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${getTranslated('transaction_id', context)} $displayId',
+                      heading,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: robotoMedium.copyWith(
@@ -243,8 +290,7 @@ class WalletTransactionEntryCard extends StatelessWidget {
                   if (WalletTransactionDisplayHelper.isDisplayable(type)) ...[
                     const SizedBox(height: 2),
                     Text(type!,
-                        style: ubuntuCaption.copyWith(
-                            color: ColorResources.textSecondary(context))),
+                        style: ubuntuCaption.copyWith(color: amountColor)),
                   ],
                 ],
               ),
@@ -254,6 +300,11 @@ class WalletTransactionEntryCard extends StatelessWidget {
             const SizedBox(height: Dimensions.space12),
             Divider(height: 1, color: ColorResources.border(context)),
             const SizedBox(height: Dimensions.space12),
+            if (showBookingName)
+              _detailRow(context, 'Booking Name', resolvedBookingName!),
+            if (showBookingId)
+              _detailRow(context, 'Booking ID', resolvedBookingId!),
+            if (showTxnId) _detailRow(context, 'Transaction ID', displayId),
             if (showCustomer) _detailRow(context, 'Customer', customerName!),
             if (showSource) _detailRow(context, 'Source', source!),
             if (showPaidAmount)
@@ -263,29 +314,12 @@ class WalletTransactionEntryCard extends StatelessWidget {
               _detailRow(context, 'Commission',
                   PriceConverter.convertPrice(context, commission!)),
             if (showPaymentMethod)
-              _detailRow(context, 'Payment Method', paymentMethod!),
+              _detailRow(context, 'Payment Method', paymentLabel!),
             if (showReferral) _detailRow(context, 'Referral', referralName),
           ],
-          if (showStatus || showRemark) ...[
+          if (showStatus) ...[
             const SizedBox(height: Dimensions.space8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (showStatus)
-                  StatusChip(label: status!, color: _statusColor(context)),
-                if (showStatus && showRemark)
-                  const SizedBox(width: Dimensions.space8),
-                if (showRemark)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(remark!,
-                          style: ubuntuCaption.copyWith(
-                              color: ColorResources.textSecondary(context))),
-                    ),
-                  ),
-              ],
-            ),
+            StatusChip(label: status!, color: _statusColor(context)),
           ],
         ],
       ),

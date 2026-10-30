@@ -10,6 +10,7 @@ class AppConstants {
   static const String razorpayMerchantName = 'EJY';
   static const String razorpayLogoUrl =
       'https://eyjtent.com/uploads/logo/Antsnest-fev1.png';
+  static const String googleMapKey = 'AIzaSyDOKnbHXplvh0mDZ9yEIq-W9zp-VkoXmqQ';
   static const String loginUri = '/api/v3/seller/auth/login';
   static const String configUri = '/api/v1/config';
   static const String termsConditionPageUri =

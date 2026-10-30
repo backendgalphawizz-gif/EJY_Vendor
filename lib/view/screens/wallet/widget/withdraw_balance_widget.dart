@@ -204,7 +204,9 @@ class _WithdrawBalanceWidgetState extends State<WithdrawBalanceWidget> {
             ),
             Consumer<ProfileProvider>(builder: (context, seller, child) {
               final userInfo = seller.userInfoModel;
-              final balance = userInfo?.wallet?.totalEarning ?? 0;
+              final balance = userInfo?.displayWalletBalance ?? 0;
+              final reserved = userInfo?.reservedCash ?? 0;
+              final withdrawable = userInfo?.withdrawableAmount ?? 0;
 
               if (userInfo == null) {
                 return const SizedBox(
@@ -236,14 +238,35 @@ class _WithdrawBalanceWidgetState extends State<WithdrawBalanceWidget> {
                         ),
                         const SizedBox(width: Dimensions.space12),
                         Expanded(
-                          child: Text('Available Balance',
+                          child: Text('Wallet balance',
                               style: robotoRegular.copyWith(
                                   fontSize: Dimensions.fontSizeDefault,
                                   color: Colors.white.withOpacity(.85))),
                         ),
+                        IconButton(
+                          onPressed: () {
+                            showDialog(
+                              context: context,
+                              builder: (dialogContext) => AlertDialog(
+                                content: const Text(
+                                  'Commission for your accepted cash bookings is kept reserved and deducted when you complete them.',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.pop(dialogContext),
+                                    child: const Text('OK'),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                          icon: Icon(Icons.info_outline,
+                              color: Colors.white.withOpacity(.9)),
+                        ),
                       ],
                     ),
-                    const SizedBox(height: Dimensions.space16),
+                    const SizedBox(height: Dimensions.space8),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
@@ -253,6 +276,52 @@ class _WithdrawBalanceWidgetState extends State<WithdrawBalanceWidget> {
                               color: Colors.white,
                               fontSize: Dimensions.fontSizeWithdrawableAmount)),
                     ),
+                    if (reserved > 0) ...[
+                      const SizedBox(height: Dimensions.space8),
+                      Text(
+                        'Reserved for cash bookings: ${PriceConverter.convertPrice(context, reserved)}',
+                        style: robotoRegular.copyWith(
+                          color: Colors.white.withOpacity(.9),
+                          fontSize: Dimensions.fontSizeSmall,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 4),
+                    Text(
+                      'Available to withdraw: ${PriceConverter.convertPrice(context, withdrawable)}',
+                      style: robotoRegular.copyWith(
+                        color: Colors.white.withOpacity(.9),
+                        fontSize: Dimensions.fontSizeSmall,
+                      ),
+                    ),
+                    if (balance < 0) ...[
+                      const SizedBox(height: Dimensions.space12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(Dimensions.space12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius:
+                              BorderRadius.circular(Dimensions.radiusDefault),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'You owe ${PriceConverter.convertPrice(context, balance.abs())} to admin. Add money to accept cash bookings and to withdraw.',
+                              style: robotoMedium.copyWith(
+                                color: ColorResources.danger,
+                              ),
+                            ),
+                            const SizedBox(height: Dimensions.space8),
+                            TextButton(
+                              onPressed: _onAddMoneyTap,
+                              child: const Text('Add Money'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: Dimensions.space20),
                     Row(
                       children: [
@@ -272,21 +341,12 @@ class _WithdrawBalanceWidgetState extends State<WithdrawBalanceWidget> {
                             icon: Icons.account_balance_outlined,
                             filled: false,
                             onTap: () {
-                              final walletBalance = balance.toDouble();
-                              final minimumMaintain = double.tryParse(
-                                    userInfo.wallet_maintain?.toString() ??
-                                        '500',
-                                  ) ??
-                                  500;
-
-                              if (walletBalance < minimumMaintain) {
+                              if (withdrawable <= 0) {
                                 Fluttertoast.showToast(
-                                  msg:
-                                      'Minimum wallet balance required: ${PriceConverter.convertPrice(context, minimumMaintain)}',
+                                  msg: userInfo.withdrawLimitMessage(),
                                 );
                                 return;
                               }
-
                               _openWithdrawSheet();
                             },
                           ),

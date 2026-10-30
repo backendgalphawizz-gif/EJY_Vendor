@@ -22,6 +22,8 @@ class TransactionModel {
   String? _remark;
   String? _status;
   String? _paymentMethod;
+  String? _bookingName;
+  String? _bookingId;
 
   TransactionModel({
     int? id,
@@ -45,6 +47,8 @@ class TransactionModel {
     String? remark,
     String? status,
     String? paymentMethod,
+    String? bookingName,
+    String? bookingId,
   }) {
     _id = id;
     _sellerId = sellerId;
@@ -67,6 +71,8 @@ class TransactionModel {
     _remark = remark;
     _status = status;
     _paymentMethod = paymentMethod;
+    _bookingName = bookingName;
+    _bookingId = bookingId;
   }
 
   int? get id => _id;
@@ -90,6 +96,8 @@ class TransactionModel {
   String? get remark => _remark;
   String? get status => _status;
   String? get paymentMethod => _paymentMethod;
+  String? get bookingName => _bookingName;
+  String? get bookingId => _bookingId;
 
   String get displayId =>
       _transactionId ?? _reference ?? _id?.toString() ?? _linkId?.toString() ?? '-';
@@ -117,6 +125,8 @@ class TransactionModel {
         remark: WalletTransactionDisplayHelper.parseString(json['remark']),
         status: status,
         paymentMethod: WalletTransactionDisplayHelper.parsePaymentMethod(json),
+        bookingName: WalletTransactionDisplayHelper.parseBookingName(json),
+        bookingId: WalletTransactionDisplayHelper.parseBookingId(json),
       );
     }
 
@@ -139,6 +149,8 @@ class TransactionModel {
       remark: WalletTransactionDisplayHelper.parseString(json['remark']),
       status: WalletTransactionDisplayHelper.parseString(json['status']),
       paymentMethod: WalletTransactionDisplayHelper.parsePaymentMethod(json),
+      bookingName: WalletTransactionDisplayHelper.parseBookingName(json),
+      bookingId: WalletTransactionDisplayHelper.parseBookingId(json),
     );
   }
 

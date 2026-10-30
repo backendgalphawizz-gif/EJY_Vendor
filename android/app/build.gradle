@@ -38,7 +38,7 @@ if (keystorePropertiesFile.exists()) {
 }
 android {
     namespace "com.ejyvendor"
-    compileSdk 35
+    compileSdk 36
     ndkVersion "28.2.13676358"
     aaptOptions {
         cruncherEnabled = false
@@ -51,7 +51,7 @@ android {
 
         applicationId "com.ejyvendor"
         minSdkVersion 24
-        targetSdk 35
+        targetSdk 36
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
         multiDexEnabled true
@@ -79,7 +79,7 @@ android {
 
     buildTypes {
         release {
-            crunchPngs false  // Paste this line
+            crunchPngs false
             minifyEnabled false
             shrinkResources false
             signingConfig signingConfigs.release
