@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:carousel_slider/carousel_slider.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
@@ -742,16 +743,23 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         print("Success: ${rescheduleModel.toString()}");
         return rescheduleModel;
       } else {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Something went wrong')));
+        if (mounted) {
+          setState(() {
+            isLoading = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Something went wrong')));
+        }
         return null;
       }
     } catch (error) {
-      setState(() {
-        isLoading = false;
-      });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Error: $error')));
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Error: $error')));
+      }
       return null;
     }
   }
@@ -888,20 +896,29 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
 
       if (response.statusCode == 200) {
         var result = await response.stream.bytesToString();
-        print("Reschedule Success: $result");
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Reschedule Success')));
+        if (kDebugMode) {
+          print("Reschedule Success: $result");
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Reschedule Success')));
+          await _refreshBooking();
+        }
       } else {
         var errorMessage = await response.stream.bytesToString();
-        print("Error: $errorMessage");
+        if (kDebugMode) {
+          print("Error: $errorMessage");
+        }
         _showError(
             "Failed to reschedule booking. Error: ${response.reasonPhrase}");
       }
     } catch (e) {
-      print("Exception: $e");
+      if (kDebugMode) {
+        print("Exception: $e");
+      }
       _showError("An error occurred: $e");
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 

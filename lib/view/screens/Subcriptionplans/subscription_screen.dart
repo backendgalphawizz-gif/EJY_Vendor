@@ -5,6 +5,7 @@ import 'package:fluttertoast/fluttertoast.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sixvalley_vendor_app/data/model/response/subscrption_model.dart';
 import 'package:sixvalley_vendor_app/utill/app_constants.dart';
 import 'package:sixvalley_vendor_app/view/screens/Subcriptionplans/purchase_plan_model.dart';
@@ -361,20 +362,22 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       required String txnId,
       required String amount}) async {
     var userIdValue = await MyToken.getUserID();
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString(AppConstants.token) ?? '';
     var request = http.MultipartRequest(
         'POST',
         Uri.parse(
-            'https://eyjtent.com/api/v1/auth/purchase_plan'));
+            '${AppConstants.baseUrl}/api/v1/auth/purchase_plan'));
     request.fields.addAll({
-      'user_id': userIdValue,
+      'user_id': '$userIdValue',
       'plan_id': planId,
       'transaction_id': txnId,
       'amount': amount,
       'remark': 'ok'
     });
-
-    print(request);
-    print("PURCHACE PLAN PARAM" + request.fields.toString());
+    if (token.isNotEmpty) {
+      request.headers['Authorization'] = 'Bearer $token';
+    }
 
     http.StreamedResponse response = await request.send();
 

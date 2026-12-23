@@ -11,7 +11,6 @@ import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_app_bar.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_button.dart';
-import 'package:sixvalley_vendor_app/view/base/custom_snackbar.dart';
 import 'package:sixvalley_vendor_app/view/screens/auth/register_phone_verify_screen.dart';
 import 'package:sixvalley_vendor_app/view/screens/auth/widgets/info_field_view.dart';
 import 'package:sixvalley_vendor_app/view/screens/auth/widgets/register_successfull_dialog.dart';
@@ -32,145 +31,125 @@ class _RegistrationScreenState extends State<RegistrationScreen>
 
   static final RegExp _phoneNumberPattern = RegExp(r'^[0-9]{10}$');
 
-  void _showValidationMessage(BuildContext context, String key,
-      {required String fallback}) {
-    showCustomSnackBar(getTranslated(key, context) ?? fallback, context);
+  String _message(BuildContext context, String key, String fallback) {
+    return getTranslated(key, context) ?? fallback;
   }
 
   bool _validateSellerInfoStep(
       BuildContext context, AuthProvider authProvider) {
     final phone = authProvider.phoneController.text.trim();
     final password = authProvider.passwordController.text.trim();
+    final email = authProvider.emailController.text.trim();
+    final errors = <String, String?>{
+      'firstName': authProvider.firstNameController.text.trim().isEmpty
+          ? _message(context, 'first_name_is_required', 'First name is required')
+          : null,
+      'lastName': authProvider.lastNameController.text.trim().isEmpty
+          ? _message(context, 'last_name_is_required', 'Last name is required')
+          : null,
+      'email': email.isEmpty
+          ? _message(context, 'email_is_required', 'Email is required')
+          : EmailChecker.isNotValid(email)
+              ? _message(context, 'email_is_ot_valid', 'Email is not valid')
+              : null,
+      'phone': phone.isEmpty
+          ? _message(context, 'phone_is_required', 'Phone number is required')
+          : !_phoneNumberPattern.hasMatch(phone)
+              ? _message(context, 'enter_valid_10_digit_mobile_number',
+                  'Please enter a valid 10-digit mobile number (numbers only)')
+              : !authProvider.isRegisterPhoneVerified
+                  ? _message(context, 'please_verify_phone_first',
+                      'Please verify your phone number first')
+                  : null,
+      'password': password.isEmpty
+          ? _message(context, 'please_enter_password', 'Please enter password')
+          : password.length < 8
+              ? _message(context, 'password_minimum_length_is_6',
+                  'Password must be at least 8 characters')
+              : null,
+      'confirmPassword':
+          authProvider.confirmPasswordController.text.trim().isEmpty
+              ? _message(context, 'confirm_password_is_required',
+                  'Confirm password is required')
+              : password != authProvider.confirmPasswordController.text.trim()
+                  ? _message(
+                      context, 'password_is_mismatch', 'Password does not match')
+                  : null,
+      'profileImage': authProvider.sellerProfileImage == null
+          ? _message(
+              context, 'profile_image_is_required', 'Profile image is required')
+          : null,
+    };
 
-    if (authProvider.firstNameController.text.trim().isEmpty) {
-      _showValidationMessage(context, 'first_name_is_required',
-          fallback: 'First name is required');
-      return false;
-    }
-    if (authProvider.lastNameController.text.trim().isEmpty) {
-      _showValidationMessage(context, 'last_name_is_required',
-          fallback: 'Last name is required');
-      return false;
-    }
-    if (authProvider.emailController.text.trim().isEmpty) {
-      _showValidationMessage(context, 'email_is_required',
-          fallback: 'Email is required');
-      return false;
-    }
-    if (EmailChecker.isNotValid(authProvider.emailController.text.trim())) {
-      _showValidationMessage(context, 'email_is_ot_valid',
-          fallback: 'Email is not valid');
-      return false;
-    }
-    if (phone.isEmpty) {
-      _showValidationMessage(context, 'phone_is_required',
-          fallback: 'Phone number is required');
-      return false;
-    }
-    if (!_phoneNumberPattern.hasMatch(phone)) {
-      _showValidationMessage(context, 'enter_valid_10_digit_mobile_number',
-          fallback: 'Please enter a valid 10-digit mobile number (numbers only)');
-      return false;
-    }
-    if (password.isEmpty) {
-      _showValidationMessage(context, 'please_enter_password',
-          fallback: 'Please enter password');
-      return false;
-    }
-    if (password.length < 8) {
-      _showValidationMessage(context, 'password_minimum_length_is_6',
-          fallback: 'Password must be at least 8 characters');
-      return false;
-    }
-    if (authProvider.confirmPasswordController.text.trim().isEmpty) {
-      _showValidationMessage(context, 'confirm_password_is_required',
-          fallback: 'Confirm password is required');
-      return false;
-    }
-    if (password != authProvider.confirmPasswordController.text.trim()) {
-      _showValidationMessage(context, 'password_is_mismatch',
-          fallback: 'Password does not match');
-      return false;
-    }
-    if (authProvider.sellerProfileImage == null) {
-      _showValidationMessage(context, 'profile_image_is_required',
-          fallback: 'Profile image is required');
-      return false;
-    }
-    return true;
+    authProvider.setRegisterFieldErrors(errors);
+    return errors.values.every((error) => error == null);
   }
 
   bool _validateShopInfoStep(
       BuildContext context, AuthProvider authProvider) {
-    if (authProvider.shopNameController.text.trim().isEmpty) {
-      _showValidationMessage(context, 'shop_name_is_required',
-          fallback: 'Shop name is required');
-      return false;
-    }
-    if (authProvider.shopAddressController.text.trim().isEmpty) {
-      _showValidationMessage(context, 'shop_address_is_required',
-          fallback: 'Shop address is required');
-      return false;
-    }
-    if (authProvider.shopLogo == null) {
-      _showValidationMessage(context, 'shop_logo_is_required',
-          fallback: 'Shop logo is required');
-      return false;
-    }
-    if (authProvider.shopBanner == null) {
-      _showValidationMessage(context, 'shop_banner_is_required',
-          fallback: 'Shop banner is required');
-      return false;
-    }
-    if (authProvider.secondaryBanner == null) {
-      _showValidationMessage(context, 'secondary_banner_is_required',
-          fallback: 'Secondary banner is required');
-      return false;
-    }
-    if (authProvider.aadharFrontImage == null) {
-      showCustomSnackBar('Please add Aadhar front image', context);
-      return false;
-    }
-    if (authProvider.aadharBackImage == null) {
-      showCustomSnackBar('Please add Aadhar back image', context);
-      return false;
-    }
-    if (authProvider.panCard == null) {
-      showCustomSnackBar('Please add Pan card', context);
-      return false;
-    }
-    if (authProvider.gstController.text.trim().isEmpty) {
-      showCustomSnackBar('Please add GST number', context);
-      return false;
-    }
-    if (authProvider.gstController.text.trim().length > 15) {
-      showCustomSnackBar('GST number must not exceed 15 characters', context);
-      return false;
-    }
-    return true;
+    final gst = authProvider.gstController.text.trim();
+    final pan = authProvider.panNumberController.text.trim().toUpperCase();
+    final aadhar = authProvider.aadharNumberController.text.trim();
+    final errors = <String, String?>{
+      'shopName': authProvider.shopNameController.text.trim().isEmpty
+          ? _message(context, 'shop_name_is_required', 'Shop name is required')
+          : null,
+      'shopAddress': authProvider.shopAddressController.text.trim().isEmpty
+          ? _message(
+              context, 'shop_address_is_required', 'Shop address is required')
+          : null,
+      'gst': gst.isNotEmpty && gst.length > 15
+          ? 'GST number must not exceed 15 characters'
+          : null,
+      'shopLogo': authProvider.shopLogo == null
+          ? _message(context, 'shop_logo_is_required', 'Shop logo is required')
+          : null,
+      'shopBanner': authProvider.shopBanner == null
+          ? _message(
+              context, 'shop_banner_is_required', 'Shop banner is required')
+          : null,
+      'secondaryBanner': authProvider.secondaryBanner == null
+          ? _message(context, 'secondary_banner_is_required',
+              'Secondary banner is required')
+          : null,
+      'panNumber': pan.isEmpty
+          ? 'PAN number is required'
+          : !RegExp(r'^[A-Z]{5}[0-9]{4}[A-Z]$').hasMatch(pan)
+              ? 'Enter a valid PAN number (e.g. AAAPA1234A)'
+              : null,
+      'aadharNumber': aadhar.isEmpty
+          ? 'Aadhaar number is required'
+          : !RegExp(r'^[0-9]{12}$').hasMatch(aadhar)
+              ? 'Aadhaar number must be 12 digits'
+              : null,
+      'aadharFront': authProvider.aadharFrontImage == null
+          ? 'Please add Aadhar front image'
+          : null,
+      'aadharBack': authProvider.aadharBackImage == null
+          ? 'Please add Aadhar back image'
+          : null,
+      'panCard':
+          authProvider.panCard == null ? 'Please add Pan card' : null,
+      'terms': authProvider.isTermsAndCondition != true
+          ? _message(context, 'please_accept_terms_and_condition',
+              'Please accept Terms & Conditions to continue')
+          : null,
+    };
+
+    authProvider.setRegisterFieldErrors(errors);
+    return errors.values.every((error) => error == null);
   }
 
   void _handleSubmit(BuildContext context, AuthProvider authProvider) {
-    if (!_validateSellerInfoStep(context, authProvider)) {
+    final sellerValid = _validateSellerInfoStep(context, authProvider);
+    final shopValid = _validateShopInfoStep(context, authProvider);
+    if (!sellerValid) {
+      _tabController?.animateTo(0);
+      selectedIndex = 0;
+      authProvider.setIndexForTabBar(1);
       return;
     }
-    if (!_validateShopInfoStep(context, authProvider)) {
-      return;
-    }
-    if (authProvider.isTermsAndCondition != true) {
-      _showValidationMessage(
-        context,
-        'please_accept_terms_and_condition',
-        fallback: 'Please accept Terms & Conditions to continue',
-      );
-      return;
-    }
-    if (!authProvider.isRegisterPhoneVerified) {
-      _showValidationMessage(
-        context,
-        'please_verify_phone_first',
-        fallback: 'Please verify your phone number first',
-      );
+    if (!shopValid) {
       return;
     }
 
@@ -185,6 +164,8 @@ class _RegistrationScreenState extends State<RegistrationScreen>
       shopAddress: authProvider.shopAddressController.text.trim(),
       area: authProvider.areaController.text.trim(),
       gstNumber: authProvider.gstController.text.trim(),
+      panNumber: authProvider.panNumberController.text.trim().toUpperCase(),
+      aadharNumber: authProvider.aadharNumberController.text.trim(),
       city: authProvider.cityController.text.trim(),
       state: authProvider.stateController.text.trim(),
       zipCode: authProvider.zipCodeController.text.trim(),

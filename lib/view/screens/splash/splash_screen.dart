@@ -47,11 +47,12 @@ class SplashScreenState extends State<SplashScreen> {
     _watchdog = Timer(const Duration(seconds: 18), () {
       if (!mounted || _navigated) return;
       debugPrint('Splash watchdog fired — forcing AuthScreen');
-      setState(() {
-        _isStarting = false;
-        _errorMessage =
-            'Startup is taking too long. Tap Retry, or continue to login.';
-      });
+      final auth = Provider.of<AuthProvider>(context, listen: false);
+      if (auth.isLoggedIn()) {
+        _goToDashboard();
+      } else {
+        _goToAuth();
+      }
     });
   }
 
@@ -113,15 +114,15 @@ class SplashScreenState extends State<SplashScreen> {
         final profileOk = await _loadProfileSafely();
         if (!mounted || _navigated) return;
 
+        // Keep session on transient profile failures (offline/timeout).
+        // Auth only if token was cleared (e.g. 401 via ApiChecker).
         if (!authProvider.isLoggedIn()) {
           _goToAuth();
-          return;
-        }
-
-        if (profileOk) {
-          _goToDashboard();
         } else {
-          _goToAuth();
+          _goToDashboard();
+          if (!profileOk && kDebugMode) {
+            debugPrint('Splash: profile load failed; opening Dashboard offline');
+          }
         }
       } else {
         _goToAuth();

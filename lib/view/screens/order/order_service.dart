@@ -48,8 +48,16 @@ class OrderService {
     });
   }
 
-  void dispose() {
+  void stop() {
     _timer?.cancel();
-    _orderCheckController.close();
+    _timer = null;
+    _started = false;
+  }
+
+  void dispose() {
+    stop();
+    if (!_orderCheckController.isClosed) {
+      _orderCheckController.close();
+    }
   }
 }

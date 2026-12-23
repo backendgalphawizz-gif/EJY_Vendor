@@ -27,7 +27,6 @@ class ApiChecker {
         AccountStatusHelper.isInactiveAccountMessage(errorMessage);
 
     if (isUnauthorized || isInactive) {
-      Provider.of<AuthProvider>(context, listen: false).clearSharedData();
       final displayMessage = (isInactive ||
               AccountStatusHelper.isInactiveAccountMessage(errorMessage))
           ? AccountStatusHelper.resolveInactiveMessage(
@@ -39,10 +38,15 @@ class ApiChecker {
               ? errorMessage
               : 'Session expired. Please login again.');
       showCustomSnackBar(displayMessage, context);
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const AuthScreen()),
-        (route) => false,
-      );
+      Provider.of<AuthProvider>(context, listen: false)
+          .clearSharedData()
+          .whenComplete(() {
+        if (Get.context == null) return;
+        Navigator.of(Get.context!).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const AuthScreen()),
+          (route) => false,
+        );
+      });
       return;
     }
 

@@ -51,11 +51,25 @@ class _KYCScreenState extends State<KYCScreen> {
   String typeImage = "";
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     _formKey = GlobalKey<FormState>();
-
     initUI();
+  }
+
+  @override
+  void dispose() {
+    _phoneController.dispose();
+    _phoneFocus.dispose();
+    userName.dispose();
+    bankName.dispose();
+    accountNumber.dispose();
+    ifscCode.dispose();
+    accountType.dispose();
+    nominiNumber.dispose();
+    relationNumber.dispose();
+    panNumber.dispose();
+    addharNumber.dispose();
+    super.dispose();
   }
 
   @override
@@ -68,7 +82,9 @@ class _KYCScreenState extends State<KYCScreen> {
             isBackButtonExist: true,
             // isSkip: false,
           )),
-      body: SingleChildScrollView(
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
         child: Consumer<ProfileProvider>(builder: (context, profile, child) {
           return Form(
             key: _formKey,
@@ -629,12 +645,13 @@ class _KYCScreenState extends State<KYCScreen> {
                                   : "Submit");
                     }),
                   ),
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
+                  const SizedBox(height: Dimensions.paddingSizeLarge),
                 ],
               ),
             ),
           );
         }),
+        ),
       ),
     );
   }
@@ -768,8 +785,19 @@ class _KYCScreenState extends State<KYCScreen> {
           backgroundColor: Colors.red,
         ));
       } else {
+        final profileProvider =
+            Provider.of<ProfileProvider>(context, listen: false);
+        final authProvider = Provider.of<AuthProvider>(context, listen: false);
+        final sellerId = profileProvider.userInfoModel?.id;
+        if (sellerId == null) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text("Unable to resolve seller profile. Please re-login."),
+            backgroundColor: Colors.red,
+          ));
+          return;
+        }
         KYCModel register = KYCModel();
-        register.user_id = int.parse("25");
+        register.user_id = sellerId;
         register.pan_number = panNumber.text;
         register.holder_name = userName.text;
         register.adhar_number = addharNumber.text;
@@ -779,14 +807,21 @@ class _KYCScreenState extends State<KYCScreen> {
         register.ifsc = ifscCode.text;
         register.bank_name = bankName.text;
         register.type = "user";
-        await Provider.of<ProfileProvider>(context, listen: false)
-            .updateKYC(register, _panimagef, _aadharimagef, _aadharimageb,
-                _accountimageb, "")
-            .then((value) {
-          Fluttertoast.showToast(msg: "Profile Updated Successfully");
-
+        final value = await profileProvider.updateKYC(
+            register,
+            _panimagef,
+            _aadharimagef,
+            _aadharimageb,
+            _accountimageb,
+            authProvider.getUserToken());
+        if (!mounted) return;
+        if (value.isSuccess) {
+          Fluttertoast.showToast(msg: "KYC submitted successfully");
           Navigator.pop(context);
-        });
+        } else {
+          Fluttertoast.showToast(
+              msg: value.message ?? 'KYC submission failed');
+        }
       }
     }
   }
@@ -795,14 +830,23 @@ class _KYCScreenState extends State<KYCScreen> {
       String errorMessage) async {}
 
   Future<void> initUI() async {
-    KYCModel? kycModel =
-        await Provider.of<ProfileProvider>(context, listen: false).getUserKYC(
-            context,
-            Provider.of<ProfileProvider>(context, listen: false)
-                .userInfoModel!
-                .id
-                .toString());
+    final profile =
+        Provider.of<ProfileProvider>(context, listen: false);
+    if (profile.userInfoModel?.id == null) {
+      await profile.getSellerInfo();
+    }
+    final sellerId = profile.userInfoModel?.id;
+    if (sellerId == null) {
+      if (mounted) {
+        Fluttertoast.showToast(msg: 'Unable to load seller profile for KYC');
+      }
+      return;
+    }
 
+    KYCModel? kycModel =
+        await profile.getUserKYC(context, sellerId.toString());
+
+    if (!mounted) return;
     if (kycModel != null) {
       userName.text = kycModel.holder_name.toString();
       bankName.text = kycModel.bank_name.toString();
@@ -814,7 +858,8 @@ class _KYCScreenState extends State<KYCScreen> {
       panNumber.text = kycModel.pan_number.toString();
       addharNumber.text = kycModel.adhar_number.toString();
 
-      verified = kycModel?.status;
+      verified = kycModel.status;
+      setState(() {});
     }
 
     // TextEditingController userName = TextEditingController();

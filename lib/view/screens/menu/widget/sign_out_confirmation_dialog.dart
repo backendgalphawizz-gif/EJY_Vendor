@@ -62,7 +62,7 @@ class SignOutConfirmationDialog extends StatelessWidget {
                       backgroundColor: ColorResources.danger,
                       fontColor: Colors.white,
                       isColor: true,
-                      onTap: ()  {
+                      onTap: () async {
 
                         if(isDelete){
                           Provider.of<ProfileProvider>(context, listen: false).deleteCustomerAccount(context).then((condition) {
@@ -75,12 +75,14 @@ class SignOutConfirmationDialog extends StatelessWidget {
                           });
                         }
                         else{
-                          Provider.of<AuthProvider>(context, listen: false).clearSharedData();
-                          Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (context) => const AuthScreen()), (route) => false);
-                          // Provider.of<AuthProvider>(context, listen: false).clearSharedData().then((condition) {
-                          //   Navigator.pop(context);
-                          //   Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (context) => AuthScreen()), (route) => false);
-                          // });
+                          final navigator = Navigator.of(context);
+                          await Provider.of<AuthProvider>(context, listen: false)
+                              .clearSharedData();
+                          navigator.pushAndRemoveUntil(
+                            MaterialPageRoute(
+                                builder: (context) => const AuthScreen()),
+                            (route) => false,
+                          );
                         }
 
                       },

@@ -132,58 +132,42 @@ class ThemeChanger extends StatelessWidget {
           },
         ),
 
-        const SizedBox(
-          height: Dimensions.paddingSizeExtraSmall,
+        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+        FutureBuilder<String>(
+          future: MyToken.getUserType(),
+          builder: (context, snapshot) {
+            final userType = snapshot.data ?? '';
+            if (userType == 'goods') return const SizedBox.shrink();
+            return Column(
+              children: [
+                SectionItemWidget(
+                  icon: Images.bankCard,
+                  title: 'Subscription_Plans',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const SubscriptionScreen()),
+                    );
+                  },
+                ),
+                const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+                SectionItemWidget(
+                  icon: Images.bankCard,
+                  title: 'Plan_History',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const PlanHistoryPage()),
+                    );
+                  },
+                ),
+              ],
+            );
+          },
         ),
-        // FutureBuilder(
-        //     future: MyToken.getUserType(),
-        //     builder: (context, snapshot) {
-        //       if (snapshot.hasData) {
-        //         var userType = snapshot.data.toString();
-        //         return userType == 'goods'
-        //             ? SizedBox()
-        //             : SectionItemWidget(
-        //                 icon: Images.bankCard,
-        //                 title: 'Subscription_Plans',
-        //                 onTap: () {
-        //                   Navigator.push(
-        //                       context,
-        //                       MaterialPageRoute(
-        //                           builder: (_) => const SubscriptionScreen()));
-        //                 },
-        //               );
-        //       } else {
-        //         return SizedBox();
-        //       }
-        //     }),
-        const SizedBox(
-          height: Dimensions.paddingSizeExtraSmall,
-        ),
-
-        // FutureBuilder(
-        //     future: MyToken.getUserType(),
-        //     builder: (context, snapshot) {
-        //       if (snapshot.hasData) {
-        //         var userType = snapshot.data.toString();
-        //         return userType == 'goods'
-        //             ? SizedBox()
-        //             : SectionItemWidget(
-        //                 icon: Images.bankCard,
-        //                 title: 'Plan_History',
-        //                 onTap: () {
-        //                   Navigator.push(
-        //                       context,
-        //                       MaterialPageRoute(
-        //                           builder: (_) => const PlanHistoryPage()));
-        //                 },
-        //               );
-        //       } else {
-        //         return SizedBox();
-        //       }
-        //     }),
-        const SizedBox(
-          height: Dimensions.paddingSizeExtraSmall,
-        ),
+        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
 
         // FutureBuilder(
         //     future: MyToken.getUserType(),

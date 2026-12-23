@@ -333,25 +333,40 @@ class _WithdrawBalanceWidgetState extends State<WithdrawBalanceWidget> {
                           ),
                         ),
                         const SizedBox(width: Dimensions.space12),
-
-                        /// Her Other Main Wallet
                         Expanded(
                           child: _actionButton(
-                            label: 'Withdrawal',
-                            icon: Icons.account_balance_outlined,
+                            label: 'Fund Request',
+                            icon: Icons.upload_file_outlined,
                             filled: false,
                             onTap: () {
-                              if (withdrawable <= 0) {
-                                Fluttertoast.showToast(
-                                  msg: userInfo.withdrawLimitMessage(),
-                                );
-                                return;
-                              }
-                              _openWithdrawSheet();
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => FundScreen(),
+                                ),
+                              );
                             },
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: Dimensions.space12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: _actionButton(
+                        label: 'Withdrawal',
+                        icon: Icons.account_balance_outlined,
+                        filled: false,
+                        onTap: () {
+                          if (withdrawable <= 0) {
+                            Fluttertoast.showToast(
+                              msg: userInfo.withdrawLimitMessage(),
+                            );
+                            return;
+                          }
+                          _openWithdrawSheet();
+                        },
+                      ),
                     ),
                   ],
                 ),

@@ -40,6 +40,7 @@ class CustomTextField extends StatefulWidget {
   final bool variant;
   final Icon? prefixIcon;
   final bool readOnly;
+  final String? errorText;
 
   const CustomTextField({
     Key? key,
@@ -70,6 +71,7 @@ class CustomTextField extends StatefulWidget {
     this.maxSize,
     this.variant = false,
     this.readOnly = false,
+    this.errorText,
   }) : super(key: key);
 
   @override
@@ -184,6 +186,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
                       color: Theme.of(context).hintColor))
               : const SizedBox.shrink(),
           hintText: widget.hintText ?? '',
+          errorText: widget.errorText,
+          errorMaxLines: 3,
           filled: true,
           fillColor: widget.fillColor ?? Theme.of(context).highlightColor,
           isDense: true,
@@ -193,7 +197,11 @@ class _CustomTextFieldState extends State<CustomTextField> {
           counterText: '',
           hintStyle: titilliumRegular.copyWith(
               color: Theme.of(context).hintColor.withOpacity(.85)),
-          errorStyle: const TextStyle(height: 1.3),
+          errorStyle: robotoRegular.copyWith(
+            color: ColorResources.danger,
+            fontSize: Dimensions.fontSizeSmall,
+            height: 1.3,
+          ),
           border: _outline(borderColor),
           enabledBorder: _outline(borderColor),
           disabledBorder: _outline(borderColor.withOpacity(.6)),

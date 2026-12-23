@@ -13,6 +13,13 @@ rootProject.buildDir = '../build'
 subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
 }
+subprojects { subproject ->
+    subproject.afterEvaluate {
+        if (subproject.extensions.findByName("android") != null) {
+            subproject.android.compileSdk = 36
+        }
+    }
+}
 subprojects {
     project.evaluationDependsOn(':app')
 }

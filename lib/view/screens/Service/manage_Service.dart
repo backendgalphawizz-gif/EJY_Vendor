@@ -981,6 +981,7 @@
 
 import 'dart:convert';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
@@ -1259,11 +1260,31 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
               ),
             ),
           ],
-          const SizedBox(height: Dimensions.space16),
-          // ServiceOrderSummaryWidget(
-          //   summary: service.orderSummaryPreview,
-          //   showCoupon: false,
-          // ),
+          const SizedBox(height: Dimensions.space8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  (service.status ?? 0) == 1 ? 'Active' : 'Inactive',
+                  style: robotoMedium.copyWith(
+                    color: (service.status ?? 0) == 1
+                        ? ColorResources.success
+                        : ColorResources.textSecondary(context),
+                  ),
+                ),
+              ),
+              Switch.adaptive(
+                value: (service.status ?? 0) == 1,
+                activeColor: Theme.of(context).primaryColor,
+                onChanged: (value) {
+                  final id = service.id?.toString();
+                  if (id == null || id.isEmpty) return;
+                  activeDeactiveService(id, value ? '1' : '0');
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: Dimensions.space8),
         ],
       ),
     );
@@ -1290,22 +1311,31 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
   }
 
   activeDeactiveService(String serviceid, String status) async {
-    var headers = {
-      'Cookie': 'ci_session=5d20c59aa4198d23adadefd0d956a319531a4aca'
-    };
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString(AppConstants.token) ?? '';
+    if (token.isEmpty) {
+      Fluttertoast.showToast(msg: 'Session expired. Please log in again.');
+      return;
+    }
     var request = http.MultipartRequest(
-        'POST', Uri.parse('${AppConstants.baseUrl}vendor_service_status'));
-    request.fields
-        .addAll({'service_id': '${serviceid}', 'status': '${status}'});
-
-    request.headers.addAll(headers);
-    print('_________this${request.fields}_______');
+      'POST',
+      Uri.parse('${AppConstants.baseUrl}${AppConstants.sellerServiceStatusUri}'),
+    );
+    request.fields.addAll({'service_id': serviceid, 'status': status});
+    request.headers.addAll({'Authorization': 'Bearer $token'});
     http.StreamedResponse response = await request.send();
-    var data = jsonDecode("${await response.stream.bytesToString()}");
+    final body = await response.stream.bytesToString();
     if (response.statusCode == 200) {
-      Fluttertoast.showToast(msg: "${data["msg"]}");
+      final data = jsonDecode(body);
+      Fluttertoast.showToast(
+          msg: '${data["msg"] ?? data["message"] ?? "Updated"}');
+      await getServiceList();
     } else {
-      print(response.reasonPhrase);
+      Fluttertoast.showToast(
+          msg: 'Could not update service status (${response.statusCode})');
+      if (kDebugMode) {
+        print('Service status update failed: ${response.statusCode} $body');
+      }
     }
   }
 
@@ -1598,8 +1628,19 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
                           btnTxt: "OK",
                           backgroundColor: ColorResources.danger,
                           onTap: () async {
-                            var removeModel = await removeService(
-                                manageServiceList[index].id.toString() ?? '');
+                            final id =
+                                manageServiceList[index].id?.toString() ?? '';
+                            final removed = await removeService(id);
+                            if (!mounted) return;
+                            Navigator.of(context, rootNavigator: true).pop();
+                            if (removed == true) {
+                              Fluttertoast.showToast(
+                                  msg: 'Service deleted successfully');
+                              await getServiceList();
+                            } else {
+                              Fluttertoast.showToast(
+                                  msg: 'Failed to delete service');
+                            }
                           },
                         ),
                       ),
@@ -2027,33 +2068,44 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
       SharedPreferences prefs = await SharedPreferences.getInstance();
       var token = prefs.getString(AppConstants.token) ?? "";
 
-      // Define headers
-      var headers = {
+      final headers = {
         'Authorization': 'Bearer $token',
-        'Cookie':
-            'ci_session=a0fad83c35b72f9b6b96e4fc773d876b8d6ca021', // Include only if required
       };
 
-      // Make GET request
       final response = await http.get(
-        Uri.parse("https://eyjtent.com/api/v3/seller/services/list"),
+        Uri.parse('${AppConstants.baseUrl}${AppConstants.sellerServicesListUri}'),
         headers: headers,
       );
 
-      // Check for successful response
       if (response.statusCode == 200) {
-        final jsonData = json.decode(response.body) as List; // Parse JSON
-        manageServiceList =
-            jsonData.map((item) => ManageServiceModel.fromJson(item)).toList();
-        setState(() {
-          isLoading = false;
-        });
-        // Update enablelist and vendorServiceModel
+        final decoded = json.decode(response.body);
+        List rawList;
+        if (decoded is List) {
+          rawList = decoded;
+        } else if (decoded is Map && decoded['data'] is List) {
+          rawList = decoded['data'] as List;
+        } else {
+          rawList = const [];
+          Fluttertoast.showToast(msg: 'Unexpected services response');
+        }
+        manageServiceList = rawList
+            .whereType<Map>()
+            .map((item) =>
+                ManageServiceModel.fromJson(Map<String, dynamic>.from(item)))
+            .toList();
+        if (mounted) {
+          setState(() {
+            isLoading = false;
+          });
+        }
       } else {
-        setState(() {
-          isLoading = false;
-        });
-        print("Error: ${response.reasonPhrase}");
+        if (mounted) {
+          setState(() {
+            isLoading = false;
+          });
+        }
+        Fluttertoast.showToast(
+            msg: 'Failed to load services (${response.statusCode})');
       }
     } catch (e) {
       setState(() {
@@ -2063,36 +2115,35 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
     }
   }
 
-  Future<bool>? removeService(String id) async {
-    // Define the URL for the API request
-    final url = 'https://eyjtent.com/api/v3/seller/services/delete/$id';
+  Future<bool> removeService(String id) async {
+    final url = '${AppConstants.baseUrl}/api/v3/seller/services/delete/$id';
 
     try {
-      // Retrieve the token from SharedPreferences
       SharedPreferences prefs = await SharedPreferences.getInstance();
       var token = prefs.getString(AppConstants.token) ?? "";
-
-      // Set the headers with the Authorization token
       final headers = {'Authorization': 'Bearer $token'};
-
-      // Send the DELETE request with headers
       final response = await http.delete(Uri.parse(url), headers: headers);
 
-      // Process the response
       if (response.statusCode == 200) {
-        final responseBody = response.body;
-        var value = json.decode(responseBody);
-        UtilityHlepar.getToast(value["message"]);
-        Navigator.pop(context);
+        try {
+          final value = json.decode(response.body);
+          final msg = value is Map
+              ? (value['message'] ?? value['msg'] ?? 'Deleted')
+              : 'Deleted';
+          UtilityHlepar.getToast(msg.toString());
+        } catch (_) {
+          UtilityHlepar.getToast('Service deleted');
+        }
         return true;
-      } else {
-        // Handle non-200 responses
-        print('Failed to delete service. Status code: ${response.statusCode}');
-        return false;
       }
+      if (kDebugMode) {
+        print('Failed to delete service. Status code: ${response.statusCode}');
+      }
+      return false;
     } catch (e) {
-      // Handle exceptions
-      print('Error occurred while deleting service: $e');
+      if (kDebugMode) {
+        print('Error occurred while deleting service: $e');
+      }
       return false;
     }
   }

@@ -48,10 +48,14 @@ class NotificationPayload {
 }
 
 class MyNotification {
-  static const String channelId = 'ejy_vendor_notifications';
+  // New channel id so Android picks up the custom sound on devices that
+  // already had the old channel (channel sound cannot be changed later).
+  static const String channelId = 'ejy_vendor_notifications_v2';
   static const String channelName = 'Ejy Vendor Notifications';
   static const String channelDescription =
       'Order, booking and account notifications';
+  static const String androidSoundName = 'business_ringer_lucky';
+  static const String iosSoundName = 'business_ringer_lucky.mp3';
 
   static Future<void> initialize(
       FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin) async {
@@ -99,6 +103,7 @@ class MyNotification {
           importance: Importance.max,
           playSound: true,
           enableVibration: true,
+          sound: RawResourceAndroidNotificationSound(androidSoundName),
         ),
       );
     }
@@ -396,12 +401,14 @@ class MyNotification {
       priority: Priority.max,
       playSound: true,
       enableVibration: true,
+      sound: const RawResourceAndroidNotificationSound(androidSoundName),
       styleInformation: bigTextStyleInformation,
     );
     const iOSPlatformChannelSpecifics = DarwinNotificationDetails(
       presentAlert: true,
       presentBadge: true,
       presentSound: true,
+      sound: iosSoundName,
     );
     final platformChannelSpecifics = NotificationDetails(
       android: androidPlatformChannelSpecifics,
@@ -441,6 +448,7 @@ class MyNotification {
       priority: Priority.max,
       playSound: true,
       enableVibration: true,
+      sound: const RawResourceAndroidNotificationSound(androidSoundName),
       styleInformation: bigPictureStyleInformation,
       importance: Importance.max,
     );
@@ -448,6 +456,7 @@ class MyNotification {
       presentAlert: true,
       presentBadge: true,
       presentSound: true,
+      sound: iosSoundName,
     );
     final platformChannelSpecifics = NotificationDetails(
       android: androidPlatformChannelSpecifics,

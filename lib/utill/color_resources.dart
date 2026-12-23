@@ -98,7 +98,9 @@ class ColorResources {
     return Provider.of<ThemeProvider>(context).darkTheme ? const Color(0xFFA4AABB) : const Color(0xFF4B566B);
   }
   static Color getProfileTextColor(BuildContext context) {
-    return Provider.of<ThemeProvider>(context).darkTheme ? const Color(0xFFE4E8EC) : const Color(0xFFE4E8EC);
+    return Provider.of<ThemeProvider>(context).darkTheme
+        ? darkTextPrimary
+        : lightTextPrimary;
   }
 
   static Color mainCardOneColor(BuildContext context) {

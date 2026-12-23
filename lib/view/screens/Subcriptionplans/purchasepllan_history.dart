@@ -191,13 +191,17 @@ class _PlanHistoryPageState extends State<PlanHistoryPage> {
   getPlanHistory() async {
     try {
       var userId = await MyToken.getUserID();
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString(AppConstants.token) ?? '';
 
       var request = http.MultipartRequest(
-          'POST', Uri.parse('https://eyjtent.com/api/v1/auth/my_plan'));
-      request.fields.addAll({'user_id': userId});
+          'POST', Uri.parse('${AppConstants.baseUrl}/api/v1/auth/my_plan'));
+      request.fields.addAll({'user_id': '$userId'});
+      if (token.isNotEmpty) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
 
       http.StreamedResponse response = await request.send();
-      print("sfsfsfs${request}");
 
       if (response.statusCode == 200) {
         final str = await response.stream.bytesToString();

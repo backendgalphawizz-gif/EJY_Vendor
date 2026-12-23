@@ -158,7 +158,7 @@ class _MyBookingPageState extends State<MyBookingPage>
         'Content-Type': 'application/json',
       };
       final query = <String, String>{
-        'limit': '20',
+        'limit': '100',
         'offset': '1',
       };
       final statusFilter = _statusTabs[_selectedTabIndex].statusCode;
@@ -779,29 +779,45 @@ class _MyBookingPageState extends State<MyBookingPage>
                   AppLoading(message: 'Loading bookings...'),
                 ],
               )
-            : ListView(
-                padding: const EdgeInsets.only(
-                  bottom: Dimensions.space24,
-                ),
+            : CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  _buildServiceStatsSummary(),
-                  const SizedBox(height: Dimensions.space8),
-                  _buildStatusTabs(),
-                  const SizedBox(height: Dimensions.space8),
-                  if (bookingServiceList == null && _loadError)
-                    _buildErrorStateContent()
-                  else if (bookingServiceList == null ||
-                      bookingServiceList!.data.isEmpty)
-                    _buildEmptyStateContent()
-                  else
-                    ...List.generate(
-                      bookingServiceList!.data.length,
-                      (index) => _buildBookingCard(
-                        bookingServiceList!.data[index],
-                        index,
-                      ),
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.only(bottom: Dimensions.space24),
+                    sliver: SliverList(
+                      delegate: (() {
+                        final hasError =
+                            bookingServiceList == null && _loadError;
+                        final isEmpty = bookingServiceList == null ||
+                            bookingServiceList!.data.isEmpty;
+                        final bookingCount =
+                            (!hasError && !isEmpty)
+                                ? bookingServiceList!.data.length
+                                : 0;
+                        final extraCount = (hasError || isEmpty) ? 1 : 0;
+                        return SliverChildBuilderDelegate(
+                          (context, index) {
+                            if (index == 0) return _buildServiceStatsSummary();
+                            if (index == 1) {
+                              return const SizedBox(height: Dimensions.space8);
+                            }
+                            if (index == 2) return _buildStatusTabs();
+                            if (index == 3) {
+                              return const SizedBox(height: Dimensions.space8);
+                            }
+                            if (hasError) return _buildErrorStateContent();
+                            if (isEmpty) return _buildEmptyStateContent();
+                            final bookingIndex = index - 4;
+                            return _buildBookingCard(
+                              bookingServiceList!.data[bookingIndex],
+                              bookingIndex,
+                            );
+                          },
+                          childCount: 4 + bookingCount + extraCount,
+                        );
+                      })(),
                     ),
+                  ),
                 ],
               ),
       ),

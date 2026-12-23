@@ -79,8 +79,10 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
     required String? path,
     required VoidCallback onTap,
     bool square = false,
+    String? errorText,
   }) {
     final Color primary = Theme.of(context).primaryColor;
+    final bool hasError = errorText != null && errorText.isNotEmpty;
     final Widget preview = path != null
         ? Image.file(File(path), fit: BoxFit.cover)
         : Column(
@@ -105,7 +107,11 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
           );
 
     final Widget tile = DottedBorder(
-      color: path != null ? primary.withOpacity(.5) : Theme.of(context).hintColor.withOpacity(.6),
+      color: hasError
+          ? ColorResources.danger
+          : path != null
+              ? primary.withOpacity(.5)
+              : Theme.of(context).hintColor.withOpacity(.6),
       dashPattern: const [8, 4],
       borderType: BorderType.RRect,
       radius: const Radius.circular(Dimensions.radiusDefault),
@@ -185,6 +191,17 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                   color: ColorResources.textPrimary(context)),
             ),
           ],
+          if (hasError) ...[
+            const SizedBox(height: Dimensions.space8),
+            Text(
+              errorText,
+              textAlign: square ? TextAlign.center : TextAlign.start,
+              style: robotoRegular.copyWith(
+                color: ColorResources.danger,
+                fontSize: Dimensions.fontSizeSmall,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -212,6 +229,7 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                       ratio: '1:1',
                       path: authProvider.sellerProfileImage?.path,
                       square: true,
+                      errorText: authProvider.registerFieldError('profileImage'),
                       onTap: () => authProvider.pickImage(
                           true, false, false, false, false,
                           context: context),
@@ -229,6 +247,9 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         textInputType: TextInputType.name,
                         controller: authProvider.firstNameController,
                         textInputAction: TextInputAction.next,
+                        errorText: authProvider.registerFieldError('firstName'),
+                        onChanged: (_) =>
+                            authProvider.clearRegisterFieldError('firstName'),
                       )),
                   Container(
                       margin: _fieldMargin,
@@ -240,6 +261,9 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         textInputType: TextInputType.name,
                         controller: authProvider.lastNameController,
                         textInputAction: TextInputAction.next,
+                        errorText: authProvider.registerFieldError('lastName'),
+                        onChanged: (_) =>
+                            authProvider.clearRegisterFieldError('lastName'),
                       )),
                   Container(
                       margin: _fieldMargin,
@@ -251,6 +275,9 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         textInputType: TextInputType.emailAddress,
                         controller: authProvider.emailController,
                         textInputAction: TextInputAction.next,
+                        errorText: authProvider.registerFieldError('email'),
+                        onChanged: (_) =>
+                            authProvider.clearRegisterFieldError('email'),
                       )),
                   Container(
                     margin: _fieldMargin,
@@ -284,6 +311,9 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         idDate: authProvider.isRegisterPhoneVerified,
                         textInputAction: TextInputAction.next,
                         textInputType: TextInputType.phone,
+                        errorText: authProvider.registerFieldError('phone'),
+                        onChanged: (_) =>
+                            authProvider.clearRegisterFieldError('phone'),
                       )),
                       if (authProvider.isRegisterPhoneVerified)
                         const Padding(
@@ -304,6 +334,9 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         focusNode: authProvider.passwordNode,
                         nextNode: authProvider.confirmPasswordNode,
                         controller: authProvider.passwordController,
+                        errorText: authProvider.registerFieldError('password'),
+                        onChanged: (_) =>
+                            authProvider.clearRegisterFieldError('password'),
                       )),
                   Container(
                       margin: _fieldMargin,
@@ -313,6 +346,10 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         textInputAction: TextInputAction.done,
                         focusNode: authProvider.confirmPasswordNode,
                         controller: authProvider.confirmPasswordController,
+                        errorText:
+                            authProvider.registerFieldError('confirmPassword'),
+                        onChanged: (_) => authProvider
+                            .clearRegisterFieldError('confirmPassword'),
                       )),
                   const SizedBox(height: Dimensions.space8),
                 ],
@@ -333,18 +370,24 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         textInputType: TextInputType.name,
                         controller: authProvider.shopNameController,
                         textInputAction: TextInputAction.next,
+                        errorText: authProvider.registerFieldError('shopName'),
+                        onChanged: (_) =>
+                            authProvider.clearRegisterFieldError('shopName'),
                       )),
                   Container(
                       margin: _fieldMargin,
                       child: CustomTextField(
                         border: true,
                         maxSize: 15,
-                        hintText: "Gst Number",
+                        hintText: "GST Number (Optional)",
                         focusNode: authProvider.gstNode,
                         nextNode: authProvider.shopAddressNode,
                         textInputType: TextInputType.name,
                         controller: authProvider.gstController,
                         textInputAction: TextInputAction.next,
+                        errorText: authProvider.registerFieldError('gst'),
+                        onChanged: (_) =>
+                            authProvider.clearRegisterFieldError('gst'),
                       )),
                   Container(
                     margin: _fieldMargin,
@@ -382,6 +425,7 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                               result.latitude.toString();
                           authProvider.longController.text =
                               result.longitude.toString();
+                          authProvider.clearRegisterFieldError('shopAddress');
                         });
 
                         // Navigator.push(
@@ -480,7 +524,14 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         counterText: '',
                         hintStyle: robotoRegular.copyWith(
                             color: Theme.of(context).hintColor),
-                        errorStyle: const TextStyle(height: 1.5),
+                        errorText:
+                            authProvider.registerFieldError('shopAddress'),
+                        errorMaxLines: 3,
+                        errorStyle: robotoRegular.copyWith(
+                          color: ColorResources.danger,
+                          fontSize: Dimensions.fontSizeSmall,
+                          height: 1.3,
+                        ),
                         border: OutlineInputBorder(
                           borderRadius:
                               BorderRadius.circular(Dimensions.radiusDefault),
@@ -499,6 +550,18 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                           borderSide: BorderSide(
                               color: Theme.of(context).primaryColor,
                               width: 1.5),
+                        ),
+                        errorBorder: OutlineInputBorder(
+                          borderRadius:
+                              BorderRadius.circular(Dimensions.radiusDefault),
+                          borderSide:
+                              const BorderSide(color: ColorResources.danger),
+                        ),
+                        focusedErrorBorder: OutlineInputBorder(
+                          borderRadius:
+                              BorderRadius.circular(Dimensions.radiusDefault),
+                          borderSide: const BorderSide(
+                              color: ColorResources.danger, width: 1.5),
                         ),
                       ),
                     ),
@@ -531,6 +594,7 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                       ratio: '1:1',
                       path: authProvider.shopLogo?.path,
                       square: true,
+                      errorText: authProvider.registerFieldError('shopLogo'),
                       onTap: () => authProvider.pickImage(
                           false, true, false, false, false,
                           context: context),
@@ -542,6 +606,7 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         '${getTranslated('business_or_shop_banner', context)}',
                     ratio: '3:1',
                     path: authProvider.shopBanner?.path,
+                    errorText: authProvider.registerFieldError('shopBanner'),
                     onTap: () => authProvider.pickImage(
                         false, false, false, false, false,
                         context: context),
@@ -552,17 +617,52 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                         '${getTranslated('store_secondary_banner', context)}',
                     ratio: '3:1',
                     path: authProvider.secondaryBanner?.path,
+                    errorText:
+                        authProvider.registerFieldError('secondaryBanner'),
                     onTap: () => authProvider.pickImage(
                         false, false, false, false, false,
                         secondary: true, context: context),
                   ),
                   _sectionTitle(context, 'KYC documents',
                       Icons.badge_outlined),
+                  Container(
+                      margin: _fieldMargin,
+                      child: CustomTextField(
+                        border: true,
+                        maxSize: 10,
+                        hintText: 'PAN Card Number',
+                        focusNode: authProvider.panNumberNode,
+                        nextNode: authProvider.aadharNumberNode,
+                        textInputType: TextInputType.text,
+                        capitalization: TextCapitalization.characters,
+                        controller: authProvider.panNumberController,
+                        textInputAction: TextInputAction.next,
+                        errorText: authProvider.registerFieldError('panNumber'),
+                        onChanged: (_) =>
+                            authProvider.clearRegisterFieldError('panNumber'),
+                      )),
+                  Container(
+                      margin: _fieldMargin,
+                      child: CustomTextField(
+                        border: true,
+                        maxSize: 12,
+                        digitsOnly: true,
+                        hintText: 'Aadhaar Number',
+                        focusNode: authProvider.aadharNumberNode,
+                        textInputType: TextInputType.number,
+                        controller: authProvider.aadharNumberController,
+                        textInputAction: TextInputAction.done,
+                        errorText:
+                            authProvider.registerFieldError('aadharNumber'),
+                        onChanged: (_) => authProvider
+                            .clearRegisterFieldError('aadharNumber'),
+                      )),
                   _uploadTile(
                     context,
                     title: 'Aadhar Front',
                     ratio: '3:1',
                     path: authProvider.aadharFrontImage?.path,
+                    errorText: authProvider.registerFieldError('aadharFront'),
                     onTap: () => authProvider.pickImage(
                         false, false, false, true, false,
                         context: context),
@@ -572,6 +672,7 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                     title: 'Aadhar Back',
                     ratio: '3:1',
                     path: authProvider.aadharBackImage?.path,
+                    errorText: authProvider.registerFieldError('aadharBack'),
                     onTap: () => authProvider.pickImage(
                         false, false, false, false, false,
                         isAadharBack: true, context: context),
@@ -581,6 +682,7 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                     title: 'Pan card',
                     ratio: '3:1',
                     path: authProvider.panCard?.path,
+                    errorText: authProvider.registerFieldError('panCard'),
                     onTap: () => authProvider.pickImage(
                         false, false, false, false, true,
                         context: context),
@@ -588,7 +690,10 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(Dimensions.space8, 0,
                         Dimensions.space20, Dimensions.space24),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
                       children: [
                         Consumer<AuthProvider>(
                             builder: (context, authProvider, child) =>
@@ -633,6 +738,21 @@ class _InfoFieldVIewState extends State<InfoFieldVIew> {
                                 ]),
                               )),
                         ),
+                      ],
+                        ),
+                        if (authProvider.registerFieldError('terms') != null)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                                left: Dimensions.space12,
+                                right: Dimensions.space8),
+                            child: Text(
+                              authProvider.registerFieldError('terms')!,
+                              style: robotoRegular.copyWith(
+                                color: ColorResources.danger,
+                                fontSize: Dimensions.fontSizeSmall,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),

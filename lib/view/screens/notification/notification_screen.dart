@@ -188,11 +188,32 @@ class _NotificationScreenState extends State<NotificationScreen> {
                         ),
                         itemBuilder: (context, index) {
                           final item = provider.notificationList[index];
+                          final imageUrl = item.resolveImageUrl(imageBase);
+                          final dateText = _formatDate(item.createdAt);
                           return _NotificationCard(
                             item: item,
-                            imageUrl: item.resolveImageUrl(imageBase),
-                            dateText: _formatDate(item.createdAt),
-                            onTap: () => provider.markAsSeen(context, index),
+                            imageUrl: imageUrl,
+                            dateText: dateText,
+                            onTap: () {
+                              provider.markAsSeen(context, index);
+                              showModalBottomSheet(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor:
+                                    ColorResources.surface(context),
+                                shape: const RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.vertical(
+                                    top: Radius.circular(
+                                        Dimensions.radiusLarge),
+                                  ),
+                                ),
+                                builder: (_) => _NotificationDetailSheet(
+                                  item: item,
+                                  imageUrl: imageUrl,
+                                  dateText: dateText,
+                                ),
+                              );
+                            },
                           );
                         },
                       ),
@@ -249,7 +270,8 @@ class _NotificationCard extends StatelessWidget {
                   : ColorResources.border(context),
             ),
           ),
-          child: Row(
+          child: IntrinsicHeight(
+            child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
@@ -375,8 +397,110 @@ class _NotificationCard extends StatelessWidget {
               ),
             ],
           ),
+          ),
         ),
       ),
+      ),
+    );
+  }
+}
+
+class _NotificationDetailSheet extends StatelessWidget {
+  final NotificationItem item;
+  final String? imageUrl;
+  final String dateText;
+
+  const _NotificationDetailSheet({
+    required this.item,
+    required this.imageUrl,
+    required this.dateText,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).primaryColor;
+    final description = item.plainDescription;
+
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.85,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            Dimensions.paddingSizeLarge,
+            Dimensions.paddingSizeSmall,
+            Dimensions.paddingSizeLarge,
+            Dimensions.paddingSizeLarge,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(
+                      bottom: Dimensions.paddingSizeDefault),
+                  decoration: BoxDecoration(
+                    color: ColorResources.border(context),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              if (imageUrl != null) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                  child: CustomImage(
+                    image: imageUrl!,
+                    width: double.infinity,
+                    height: 180,
+                    fit: BoxFit.cover,
+                    placeholder: Images.alarm,
+                  ),
+                ),
+                const SizedBox(height: Dimensions.paddingSizeDefault),
+              ],
+              Text(
+                item.title ?? 'Notification',
+                style: ubuntuTitle.copyWith(
+                  color: ColorResources.textPrimary(context),
+                ),
+              ),
+              if ((item.sentBy ?? '').isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'From: ${item.sentBy}',
+                  style: robotoRegular.copyWith(
+                    fontSize: Dimensions.fontSizeSmall,
+                    color: primary.withOpacity(0.85),
+                  ),
+                ),
+              ],
+              if (dateText.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  dateText,
+                  style: ubuntuCaption.copyWith(
+                    color: ColorResources.textSecondary(context),
+                  ),
+                ),
+              ],
+              if (description.isNotEmpty) ...[
+                const SizedBox(height: Dimensions.paddingSizeDefault),
+                Text(
+                  description,
+                  style: robotoRegular.copyWith(
+                    fontSize: Dimensions.fontSizeDefault,
+                    color: ColorResources.textPrimary(context),
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

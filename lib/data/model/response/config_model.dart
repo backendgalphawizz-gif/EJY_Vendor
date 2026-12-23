@@ -28,6 +28,7 @@ class ConfigModel {
   String? _companyEmail;
   int? _decimalPointSetting;
   String? _companyLogo;
+  String? _paymentQr;
   int? _posActive;
 
 
@@ -62,6 +63,7 @@ class ConfigModel {
     String? companyEmail,
     int? decimalPointSetting,
     String? companyLogo,
+    String? paymentQr,
     int? posActive,
 
   }) {
@@ -115,6 +117,7 @@ class ConfigModel {
     }
     _decimalPointSetting = decimalPointSetting;
     _companyLogo = companyLogo;
+    _paymentQr = paymentQr;
     _posActive = posActive;
   }
 
@@ -147,6 +150,7 @@ class ConfigModel {
   String? get companyEmail => _companyEmail;
   int? get decimalPointSetting => _decimalPointSetting;
   String? get companyLogo => _companyLogo;
+  String? get paymentQr => _paymentQr;
   int? get posActive => _posActive;
 
 
@@ -199,6 +203,7 @@ class ConfigModel {
       _decimalPointSetting = int.parse(json['decimal_point_settings'].toString());
     }
     _companyLogo =json['company_logo']??'';
+    _paymentQr = json['payment_qr']?.toString();
     if(json['pos_active'] != null){
       try{
         _posActive =json['pos_active'];
@@ -259,6 +264,7 @@ class ConfigModel {
     data['company_phone'] = _companyPhone;
     data['company_email'] = _companyEmail;
     data['company_logo'] = _companyLogo;
+    data['payment_qr'] = _paymentQr;
     if (_decimalPointSetting != null) {
       data['decimal_point_settings'] = _decimalPointSetting;
     }

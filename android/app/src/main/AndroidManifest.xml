@@ -45,7 +45,8 @@
     <application
         android:label="Ejy Vendor"
         android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="false"
+        android:allowBackup="false">
 
         <meta-data
             android:name="com.google.android.geo.API_KEY"
@@ -53,7 +54,7 @@
 
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="ejy_vendor_notifications" />
+            android:value="ejy_vendor_notifications_v2" />
 
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"

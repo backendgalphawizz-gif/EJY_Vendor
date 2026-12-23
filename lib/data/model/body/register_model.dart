@@ -13,6 +13,8 @@ class RegisterModel {
   String? city;
   String? state;
   String? gstNumber;
+  String? panNumber;
+  String? aadharNumber;
   String? otp;
   RegisterModel(
       {this.fName,
@@ -29,5 +31,7 @@ class RegisterModel {
       this.state,
       this.zipCode,
       this.gstNumber,
+      this.panNumber,
+      this.aadharNumber,
       this.otp});
 }

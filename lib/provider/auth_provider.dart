@@ -46,6 +46,31 @@ class AuthProvider with ChangeNotifier {
   bool get isActiveRememberMe => _isActiveRememberMe;
   int _selectionTabIndex = 1;
   int get selectionTabIndex => _selectionTabIndex;
+  final Map<String, String> _registerFieldErrors = {};
+  String? registerFieldError(String key) => _registerFieldErrors[key];
+
+  void setRegisterFieldErrors(Map<String, String?> errors) {
+    errors.forEach((key, value) {
+      if (value == null || value.isEmpty) {
+        _registerFieldErrors.remove(key);
+      } else {
+        _registerFieldErrors[key] = value;
+      }
+    });
+    notifyListeners();
+  }
+
+  void clearRegisterFieldError(String key) {
+    if (_registerFieldErrors.remove(key) != null) {
+      notifyListeners();
+    }
+  }
+
+  void clearRegisterFieldErrors() {
+    if (_registerFieldErrors.isEmpty) return;
+    _registerFieldErrors.clear();
+    notifyListeners();
+  }
 
   TextEditingController firstNameController = TextEditingController();
   TextEditingController lastNameController = TextEditingController();
@@ -62,6 +87,8 @@ class AuthProvider with ChangeNotifier {
   TextEditingController stateController = TextEditingController();
   TextEditingController areaController = TextEditingController();
   TextEditingController gstController = TextEditingController();
+  TextEditingController panNumberController = TextEditingController();
+  TextEditingController aadharNumberController = TextEditingController();
 
   FocusNode firstNameNode = FocusNode();
   FocusNode lastNameNode = FocusNode();
@@ -72,6 +99,8 @@ class AuthProvider with ChangeNotifier {
   FocusNode shopNameNode = FocusNode();
   FocusNode shopAddressNode = FocusNode();
   FocusNode gstNode = FocusNode();
+  FocusNode panNumberNode = FocusNode();
+  FocusNode aadharNumberNode = FocusNode();
 
   Future<ApiResponse> login(BuildContext context,
       {String? mobile,
@@ -248,6 +277,9 @@ class AuthProvider with ChangeNotifier {
 
   void updateTermsAndCondition(bool? value) {
     _isTermsAndCondition = value;
+    if (value == true) {
+      _registerFieldErrors.remove('terms');
+    }
     notifyListeners();
   }
 
@@ -399,18 +431,25 @@ class AuthProvider with ChangeNotifier {
       }
       if (isProfile) {
         _sellerProfileImage = file;
+        _registerFieldErrors.remove('profileImage');
       } else if (shopLogo) {
         _shopLogo = file;
+        _registerFieldErrors.remove('shopLogo');
       } else if (secondary) {
         secondaryBanner = file;
+        _registerFieldErrors.remove('secondaryBanner');
       } else if (isAadharBack) {
         _aadharBack = file;
+        _registerFieldErrors.remove('aadharBack');
       } else if (isAadhar) {
         _aadharFront = file;
+        _registerFieldErrors.remove('aadharFront');
       } else if (isPanCard) {
         _panCard = file;
+        _registerFieldErrors.remove('panCard');
       } else {
         _shopBanner = file;
+        _registerFieldErrors.remove('shopBanner');
       }
     }
 
@@ -447,6 +486,8 @@ class AuthProvider with ChangeNotifier {
         shopNameController.clear();
         shopAddressController.clear();
         gstController.clear();
+        panNumberController.clear();
+        aadharNumberController.clear();
         _sellerProfileImage = null;
         _shopLogo = null;
         _shopBanner = null;
@@ -454,6 +495,7 @@ class AuthProvider with ChangeNotifier {
         _aadharFront = null;
         _aadharBack = null;
         _panCard = null;
+        _registerFieldErrors.clear();
         clearRegisterVerificationState();
         showCustomSnackBar(
             getTranslated("you_are_successfully_registered", context) ??

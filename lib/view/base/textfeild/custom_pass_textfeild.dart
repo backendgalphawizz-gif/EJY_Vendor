@@ -11,8 +11,10 @@ class CustomPasswordTextField extends StatefulWidget {
   final TextInputAction? textInputAction;
   final bool border;
   final String? prefixIconImage;
+  final String? errorText;
+  final Function(String text)? onChanged;
 
-  const CustomPasswordTextField({Key? key, this.controller, this.hintTxt, this.focusNode, this.nextNode, this.textInputAction, this.border = false, this.prefixIconImage}) : super(key: key);
+  const CustomPasswordTextField({Key? key, this.controller, this.hintTxt, this.focusNode, this.nextNode, this.textInputAction, this.border = false, this.prefixIconImage, this.errorText, this.onChanged}) : super(key: key);
 
   @override
   CustomPasswordTextFieldState createState() => CustomPasswordTextFieldState();
@@ -43,6 +45,7 @@ class CustomPasswordTextFieldState extends State<CustomPasswordTextField> {
         controller: widget.controller,
         obscureText: _obscureText,
         focusNode: widget.focusNode,
+        onChanged: widget.onChanged,
         style: robotoRegular.copyWith(
             fontSize: Dimensions.fontSizeDefault + 1,
             color: ColorResources.textPrimary(context)),
@@ -82,14 +85,23 @@ class CustomPasswordTextFieldState extends State<CustomPasswordTextField> {
               minHeight: 20,
             ),
             hintText: widget.hintTxt ?? '',
+            errorText: widget.errorText,
+            errorMaxLines: 3,
             contentPadding: const EdgeInsets.symmetric(vertical: 14.0, horizontal: 14),
             isDense: true,
             filled: true,
             fillColor: Theme.of(context).highlightColor,
             hintStyle: titilliumRegular.copyWith(color: Theme.of(context).hintColor.withOpacity(.85)),
+            errorStyle: robotoRegular.copyWith(
+              color: ColorResources.danger,
+              fontSize: Dimensions.fontSizeSmall,
+              height: 1.3,
+            ),
             border: _outline(borderColor),
             enabledBorder: _outline(borderColor),
             focusedBorder: _outline(Theme.of(context).primaryColor, width: 1.5),
+            errorBorder: _outline(ColorResources.danger),
+            focusedErrorBorder: _outline(ColorResources.danger, width: 1.5),
         ),
       ),
     );

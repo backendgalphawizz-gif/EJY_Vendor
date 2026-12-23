@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:image_picker/image_picker.dart';
@@ -10,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../helper/price_converter.dart';
 import '../../../../provider/auth_provider.dart';
+import '../../../../provider/splash_provider.dart';
 import '../../../../utill/app_constants.dart';
 import '../../../../utill/dimensions.dart';
 import '../../../../utill/images.dart';
@@ -73,6 +75,29 @@ class _FundScreenState extends State<FundScreen> {
   //   await Provider.of<PlanProvider>(context, listen: false).purchasePlan(
   //       userid, planId, transactionId, amount, remark, widget.type, route);
   // }
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      if (!mounted) return;
+      Provider.of<SplashProvider>(context, listen: false).initConfig();
+    });
+  }
+
+  Widget _paymentQr(BuildContext context) {
+    final qr = Provider.of<SplashProvider>(context).configModel?.paymentQr?.trim();
+    if (qr != null && qr.isNotEmpty) {
+      return Image.network(
+        qr,
+        fit: BoxFit.contain,
+        errorBuilder: (context, error, stackTrace) {
+          return Image.asset('assets/image/qr.jpeg', fit: BoxFit.contain);
+        },
+      );
+    }
+    return Image.asset('assets/image/qr.jpeg', fit: BoxFit.contain);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -230,7 +255,7 @@ class _FundScreenState extends State<FundScreen> {
                 SizedBox(
                   height: Dimensions.paddingSizeDefault,
                 ),
-                Image.asset('assets/image/qr.jpeg'),
+                _paymentQr(context),
                 SizedBox(height: 16.0),
                 Text(
                   'Upload screeenshot of payment , enter amount and transaction id',
@@ -288,18 +313,15 @@ class _FundScreenState extends State<FundScreen> {
                 ElevatedButton(
                   onPressed: () {
                     if (_formKey.currentState!.validate()) {
-                      // Process the data
-                      print('Transaction ID: ${_transactionIdController.text}');
                       if (_image == null) {
                         Fluttertoast.showToast(
-                            msg: 'Upload Screen short of transaction');
-                        print('Image path: ${_image!.path}');
-                      } else {
-                        _uploadQrImage();
+                            msg: 'Upload screenshot of transaction');
+                        return;
                       }
+                      _uploadQrImage();
                     }
                   },
-                  child: Text('Add Money'),
+                  child: const Text('Submit Fund Request'),
                 ),
               ],
             ),
@@ -320,12 +342,15 @@ class _FundScreenState extends State<FundScreen> {
       return;
     }
 
+    if (_image == null) {
+      Fluttertoast.showToast(msg: 'Upload screenshot of transaction');
+      return;
+    }
+
     isLoading = true;
     setState(() {});
 
-    if (_image == null) return;
-
-    final uri = Uri.parse('https://eyjtent.com/api/v3/seller/request_money');
+    final uri = Uri.parse('${AppConstants.baseUrl}/api/v3/seller/request_money');
     final request = http.MultipartRequest('POST', uri);
 
     request.files.add(await http.MultipartFile.fromPath('image', _image!.path));
@@ -338,13 +363,16 @@ class _FundScreenState extends State<FundScreen> {
 
     // Send the request
     final response = await request.send();
-    print("Request Fields: ${request.fields}");
-    print("Request URL: ${request.url}");
-    print("Request URL: ${token}");
+    if (kDebugMode) {
+      print('Fund request fields: ${request.fields}');
+      print('Fund request URL: ${request.url}');
+    }
 
     final responseData = await http.Response.fromStream(response);
     var responseMap = json.decode(responseData.body);
-    print('Response: $responseMap');
+    if (kDebugMode) {
+      print('Fund response: $responseMap');
+    }
 
     isLoading = false;
     setState(() {});
@@ -352,12 +380,11 @@ class _FundScreenState extends State<FundScreen> {
     Fluttertoast.showToast(msg: responseMap['message']);
 
     if (response.statusCode == 200) {
-      print('Image uploaded successfully');
-      if (responseMap['status'] == true) {
+      if (responseMap['status'] == true && mounted) {
         Navigator.pop(context);
       }
-    } else {
-      print('Image upload failed');
+    } else if (kDebugMode) {
+      print('Fund request upload failed');
     }
   }
 }

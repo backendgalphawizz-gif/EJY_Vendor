@@ -1,7 +1,7 @@
 name: sixvalley_vendor_app
 description: A new Flutter application.
 publish_to: 'none'
-version: 1.0.5+24
+version: 1.0.5+25
 
 environment:
   sdk: '>=2.12.0 <4.0.0'

@@ -41,9 +41,12 @@ class MenuBottomSheet extends StatefulWidget {
 
 class _MenuBottomSheetState extends State<MenuBottomSheet> {
   String userType = '';
+  late final Future<String> _userTypeFuture;
+
   @override
   void initState() {
     super.initState();
+    _userTypeFuture = MyToken.getUserType();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final splash = Provider.of<SplashProvider>(context, listen: false);
       if (splash.configModel == null) {
@@ -56,7 +59,7 @@ class _MenuBottomSheetState extends State<MenuBottomSheet> {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder(
-        future: MyToken.getUserType(),
+        future: _userTypeFuture,
         builder: (context, snapshot) {
           if (snapshot.hasData) {
             userType = snapshot.data.toString();
@@ -84,24 +87,11 @@ class _MenuBottomSheetState extends State<MenuBottomSheet> {
                             context,
                             MaterialPageRoute(
                                 builder: (_) => const ShopScreen()))),
-                    // CustomBottomSheet(
-                    //     image: Images.kyc,
-                    //     title: "KYC",
-                    //     onTap: () => Navigator.push(
-                    //         context, MaterialPageRoute(builder: (_) => KYCScreen()))),
-
-                    // CustomBottomSheet(
-                    //     image: Images.addProduct,
-                    //     title: getTranslated('add_product', context),
-                    //     onTap: () => Navigator.push(
-                    //         context,
-                    //         MaterialPageRoute(
-                    //             builder: (_) => const AddProductScreen()))),
-                    // CustomBottomSheet(
-                    //     image: Images.addProduct,
-                    //     title: getTranslated('Manage_Services', context),
-                    //     onTap: () => Navigator.push(context,
-                    //         MaterialPageRoute(builder: (_) => ManageServicesScreen()))),
+                    CustomBottomSheet(
+                        image: Images.kyc,
+                        title: "KYC",
+                        onTap: () => Navigator.push(context,
+                            MaterialPageRoute(builder: (_) => KYCScreen()))),
 
                     // CustomBottomSheet(
                     //     image: Images.productIconPp,
@@ -388,19 +378,13 @@ class _MenuBottomSheetState extends State<MenuBottomSheet> {
                                 context,
                                 MaterialPageRoute(
                                     builder: (_) => const ShopScreen()))),
-                        // CustomBottomSheet(
-                        //     image: Images.kyc,
-                        //     title: "KYC",
-                        //     onTap: () => Navigator.push(
-                        //         context, MaterialPageRoute(builder: (_) => KYCScreen()))),
-
-                        // CustomBottomSheet(
-                        //     image: Images.addProduct,
-                        //     title: getTranslated('add_product', context),
-                        //     onTap: () => Navigator.push(
-                        //         context,
-                        //         MaterialPageRoute(
-                        //             builder: (_) => const AddProductScreen()))),
+                        CustomBottomSheet(
+                            image: Images.kyc,
+                            title: "KYC",
+                            onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => KYCScreen()))),
                         CustomBottomSheet(
                             image: Images.addProduct,
                             title: getTranslated('Manage_Services', context),

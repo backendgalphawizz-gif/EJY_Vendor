@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -47,7 +46,6 @@ final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
-  HttpOverrides.global = MyHttpOverrides();
   WidgetsFlutterBinding.ensureInitialized();
 
   // Keep startup minimal so Play Store installs never hang before first frame.
@@ -102,7 +100,7 @@ Future<void> main() async {
 
 Future<void> _initBackgroundServices() async {
   try {
-    await FlutterDownloader.initialize(debug: kDebugMode, ignoreSsl: true)
+    await FlutterDownloader.initialize(debug: kDebugMode, ignoreSsl: false)
         .timeout(const Duration(seconds: 5));
   } catch (e) {
     debugPrint('FlutterDownloader init skipped: $e');
@@ -183,13 +181,4 @@ class _MyAppState extends State<MyApp> {
 class Get {
   static BuildContext? get context => navigatorKey.currentContext;
   static NavigatorState? get navigator => navigatorKey.currentState;
-}
-
-class MyHttpOverrides extends HttpOverrides {
-  @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    return super.createHttpClient(context)
-      ..badCertificateCallback =
-          (X509Certificate cert, String host, int port) => true;
-  }
 }

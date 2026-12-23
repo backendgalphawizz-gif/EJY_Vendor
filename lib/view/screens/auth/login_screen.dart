@@ -383,7 +383,8 @@ class SignInWidgetState extends State<SignInWidget> {
                                   mobile: mobile,
                                   password: password,
                                   isOtpLogin: false,
-                                  otp: null)
+                                  otp: null,
+                                  showErrorSnackBar: false)
                               .then((status) async {
                             if (!mounted) return;
                             if (status.response?.statusCode == 200 &&

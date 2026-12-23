@@ -21,6 +21,8 @@ class AppConstants {
   static const String shopUri = '/api/v3/seller/shop-info';
   static const String shopUpdate = '/api/v3/seller/shop-update';
   static const String sellerServicesListUri = '/api/v3/seller/services/list';
+  static const String sellerServiceStatusUri =
+      '/api/v3/seller/services/status-update';
   static const String cartUri = '/api/v3/seller/messages/list/';
   static const String chatSearchUri = '/api/v3/seller/messages/search/';
   static const String messageUri = '/api/v3/seller/messages/get-message/';

@@ -239,15 +239,26 @@ class AuthRepo {
   }
 
   Future<bool> clearSharedData() async {
-    await FirebaseMessaging.instance.unsubscribeFromTopic(AppConstants.topic);
-    return sharedPreferences!.remove(AppConstants.token);
-    //return sharedPreferences.clear();
+    try {
+      await FirebaseMessaging.instance.unsubscribeFromTopic(AppConstants.topic);
+    } catch (_) {}
+    await sharedPreferences!.remove(AppConstants.token);
+    await sharedPreferences!.remove(AppConstants.currency);
+    await sharedPreferences!.remove(AppConstants.userPassword);
+    // Clear session identity keys (keep remembered phone/email for login UX).
+    await sharedPreferences!.remove('userid');
+    await sharedPreferences!.remove('userType');
+    await sharedPreferences!.remove('planStatus');
+    await sharedPreferences!.remove('userName');
+    await sharedPreferences!.remove('deviceToken');
+    await sharedPreferences!.remove('fcmToken');
+    return true;
   }
 
-  // for  Remember Email
+  // Remember phone only — never persist passwords in SharedPreferences.
   Future<void> saveUserNumberAndPassword(String number, String password) async {
     try {
-      await sharedPreferences!.setString(AppConstants.userPassword, password);
+      await sharedPreferences!.remove(AppConstants.userPassword);
       await sharedPreferences!.setString(AppConstants.userEmail, number);
     } catch (e) {
       rethrow;
@@ -259,7 +270,8 @@ class AuthRepo {
   }
 
   String getUserPassword() {
-    return sharedPreferences!.getString(AppConstants.userPassword) ?? "";
+    sharedPreferences!.remove(AppConstants.userPassword);
+    return "";
   }
 
   Future<Position?> getCurrentLocation() async {
@@ -358,6 +370,8 @@ class AuthRepo {
       'state': registerModel.state ?? '',
       'city': registerModel.city ?? '',
       'gst': registerModel.gstNumber ?? '',
+      'pan_number': registerModel.panNumber ?? '',
+      'aadhar_number': registerModel.aadharNumber ?? '',
       'otp': registerModel.otp ?? '',
     };
 
