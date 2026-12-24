@@ -195,7 +195,13 @@ class SellerModel {
       return '₹$text';
     }
 
-    return 'You can withdraw up to ${money(withdrawableAmount)}. ${money(reservedCash)} is reserved for your active cash bookings.';
+    final minimum = double.tryParse(wallet_maintain ?? '') ?? 0;
+    return [
+      'You can withdraw up to ${money(withdrawableAmount)}.',
+      if (reservedCash > 0)
+        '${money(reservedCash)} is reserved for your active cash bookings.',
+      if (minimum > 0) '${money(minimum)} must stay in the wallet.',
+    ].join(' ');
   }
 
   static String? _resolveImageField(

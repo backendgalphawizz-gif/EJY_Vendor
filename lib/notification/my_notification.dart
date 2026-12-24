@@ -179,9 +179,22 @@ class MyNotification {
     final context = Get.context;
     if (context == null) return;
     try {
-      Provider.of<NotificationProvider>(context, listen: false)
-          .getNotificationCount();
       Provider.of<ProfileProvider>(context, listen: false).getSellerInfo();
+    } catch (_) {}
+  }
+
+  static void _refreshNotificationsFromPush() {
+    final context = Get.context;
+    if (context == null) return;
+    try {
+      final provider =
+          Provider.of<NotificationProvider>(context, listen: false);
+      // Reload the list only if it has been opened; the count drives the badge.
+      if (provider.notificationModel != null) {
+        provider.refreshAll(context);
+      } else {
+        provider.getNotificationCount();
+      }
     } catch (_) {}
   }
 
@@ -194,6 +207,7 @@ class MyNotification {
       if (_isBookingRelated(message)) {
         _refreshBookingsFromNotification();
       }
+      _refreshNotificationsFromPush();
       // iOS already shows notification messages in foreground via
       // setForegroundNotificationPresentationOptions.
       if (Platform.isIOS && message.notification != null) return;
@@ -207,6 +221,7 @@ class MyNotification {
       if (_isBookingRelated(message)) {
         _refreshBookingsFromNotification();
       }
+      _refreshNotificationsFromPush();
       _openFromRemoteMessage(message);
     });
 

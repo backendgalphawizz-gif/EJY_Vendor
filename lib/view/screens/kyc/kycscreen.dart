@@ -48,6 +48,8 @@ class _KYCScreenState extends State<KYCScreen> {
   TextEditingController addharNumber = TextEditingController();
 
   int? verified = -1;
+  bool _kycSubmitted = false;
+  bool _kycLoading = true;
   String typeImage = "";
   @override
   void initState() {
@@ -101,6 +103,9 @@ class _KYCScreenState extends State<KYCScreen> {
                   ),
                   Image.asset(Images.kycimage,
                       height: Dimensions.paddingSizeBottomSpace),
+                  const SizedBox(height: Dimensions.paddingSizeDefault),
+                  _buildStatusCard(),
+                  const SizedBox(height: Dimensions.paddingSizeDefault),
 
                   Padding(
                     padding: const EdgeInsets.only(
@@ -612,38 +617,17 @@ class _KYCScreenState extends State<KYCScreen> {
 
                   const SizedBox(height: Dimensions.paddingSizeDefault),
 
-                  verified == 0
-                      ? Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              Text(
-                                "Kyc pending ",
-                                style: TextStyle(
-                                    color: Colors.orange,
-                                    fontWeight: FontWeight.w700),
-                              ),
-                            ],
-                          ),
-                        )
-                      : Container(),
-                  SizedBox(
-                    height: 10,
-                  ),
-
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                    child: Consumer<ProfileProvider>(
-                        builder: (context, profile, child) {
-                      return CustomButton(
-                          onTap: loginUser,
-                          btnTxt: verified == 1
-                              ? "Kyc Verified"
-                              : verified == 0
-                                  ? "Kyc Pending"
-                                  : "Submit");
-                    }),
+                    child: CustomButton(
+                        onTap: loginUser,
+                        btnTxt: verified == 1
+                            ? "Kyc Verified"
+                            : verified == 2
+                                ? "Re-submit KYC"
+                                : _kycSubmitted
+                                    ? "Kyc Pending"
+                                    : "Submit"),
                   ),
                   const SizedBox(height: Dimensions.paddingSizeLarge),
                 ],
@@ -652,6 +636,83 @@ class _KYCScreenState extends State<KYCScreen> {
           );
         }),
         ),
+      ),
+    );
+  }
+
+  Widget _buildStatusCard() {
+    final IconData icon;
+    final Color color;
+    final String title;
+    final String subtitle;
+    if (_kycLoading) {
+      return const Padding(
+        padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
+        child: Center(
+          child: SizedBox(
+            height: 24,
+            width: 24,
+            child: CircularProgressIndicator(strokeWidth: 2.5),
+          ),
+        ),
+      );
+    }
+    if (verified == 1) {
+      icon = Icons.verified_rounded;
+      color = Colors.green;
+      title = 'KYC Verified';
+      subtitle = 'Your KYC documents have been approved.';
+    } else if (verified == 2) {
+      icon = Icons.cancel_rounded;
+      color = Colors.red;
+      title = 'KYC Rejected';
+      subtitle = 'Please correct your details and documents, then re-submit.';
+    } else if (_kycSubmitted) {
+      icon = Icons.hourglass_top_rounded;
+      color = Colors.orange;
+      title = 'KYC Pending';
+      subtitle = 'Your documents are under review by admin.';
+    } else {
+      icon = Icons.info_outline_rounded;
+      color = Colors.blueGrey;
+      title = 'KYC Not Submitted';
+      subtitle = 'Fill in your details and upload documents to submit KYC.';
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        border: Border.all(color: color.withOpacity(0.6)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 32),
+          const SizedBox(width: Dimensions.paddingSizeSmall),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Status: $title',
+                  style: robotoBold.copyWith(
+                    color: color,
+                    fontSize: Dimensions.fontSizeLarge,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: robotoRegular.copyWith(
+                    fontSize: Dimensions.fontSizeSmall,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -830,6 +891,14 @@ class _KYCScreenState extends State<KYCScreen> {
       String errorMessage) async {}
 
   Future<void> initUI() async {
+    try {
+      await _loadKyc();
+    } finally {
+      if (mounted) setState(() => _kycLoading = false);
+    }
+  }
+
+  Future<void> _loadKyc() async {
     final profile =
         Provider.of<ProfileProvider>(context, listen: false);
     if (profile.userInfoModel?.id == null) {
@@ -848,17 +917,21 @@ class _KYCScreenState extends State<KYCScreen> {
 
     if (!mounted) return;
     if (kycModel != null) {
-      userName.text = kycModel.holder_name.toString();
-      bankName.text = kycModel.bank_name.toString();
-      accountNumber.text = kycModel.account_number.toString();
-      ifscCode.text = kycModel.ifsc.toString();
-      accountType.text = kycModel.type.toString();
-      nominiNumber.text = kycModel.nomini_name.toString();
-      relationNumber.text = kycModel.nomini_relation.toString();
-      panNumber.text = kycModel.pan_number.toString();
-      addharNumber.text = kycModel.adhar_number.toString();
+      userName.text = kycModel.holder_name ?? '';
+      bankName.text = kycModel.bank_name ?? '';
+      accountNumber.text = kycModel.account_number ?? '';
+      ifscCode.text = kycModel.ifsc ?? '';
+      accountType.text = kycModel.type ?? '';
+      nominiNumber.text = kycModel.nomini_name ?? '';
+      relationNumber.text = kycModel.nomini_relation ?? '';
+      panNumber.text = kycModel.pan_number ?? '';
+      addharNumber.text = kycModel.adhar_number ?? '';
 
       verified = kycModel.status;
+      _kycSubmitted = (kycModel.pan_number ?? '').isNotEmpty ||
+          (kycModel.adhar_number ?? '').isNotEmpty ||
+          (kycModel.pan_image ?? '').isNotEmpty ||
+          (kycModel.adhar_front ?? '').isNotEmpty;
       setState(() {});
     }
 

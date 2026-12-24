@@ -131,8 +131,25 @@ class WalletTransactionEntryCard extends StatelessWidget {
     this.bookingId,
   }) : super(key: key);
 
+  bool get _isWithdraw => source?.trim().toLowerCase() == 'withdraw';
+
+  /// The remark of a withdrawal is the admin's note, not what the entry is.
+  String? get _entryRemark => _isWithdraw ? 'Withdraw request' : remark;
+
+  /// Server words (hold/disburse) as the seller knows them from the filters.
+  String? get _statusLabel {
+    switch (status?.toLowerCase()) {
+      case 'hold':
+        return 'pending';
+      case 'disburse':
+        return _isWithdraw ? 'approved' : 'completed';
+      default:
+        return status;
+    }
+  }
+
   int get _statusIconType {
-    final value = status?.toLowerCase();
+    final value = _statusLabel?.toLowerCase();
     if (value == 'completed' ||
         value == 'confirmed' ||
         value == 'approved' ||
@@ -156,7 +173,7 @@ class WalletTransactionEntryCard extends StatelessWidget {
 
   WalletRemarkDisplay get _remarkStyle =>
       WalletTransactionDisplayHelper.resolveRemark(
-        remark: remark,
+        remark: _entryRemark,
         type: type,
         amount: amount,
       );
@@ -180,8 +197,8 @@ class WalletTransactionEntryCard extends StatelessWidget {
     final referralName = [referralFName, referralLName]
         .where((e) => WalletTransactionDisplayHelper.isDisplayable(e))
         .join(' ');
-    final addMoney = WalletTransactionDisplayHelper.isAddMoney(remark);
-    final bookingTxn = WalletTransactionDisplayHelper.isBookingRemark(remark);
+    final addMoney = WalletTransactionDisplayHelper.isAddMoney(_entryRemark);
+    final bookingTxn = WalletTransactionDisplayHelper.isBookingRemark(_entryRemark);
     final resolvedBookingId = WalletTransactionDisplayHelper.isDisplayable(bookingId)
         ? bookingId
         : WalletTransactionDisplayHelper.parseBookingId(
@@ -197,14 +214,18 @@ class WalletTransactionEntryCard extends StatelessWidget {
     final showCustomer = !addMoney &&
         !bookingTxn &&
         WalletTransactionDisplayHelper.isDisplayable(customerName);
-    final showSource = !addMoney &&
+    final showSource = !_isWithdraw &&
+        !addMoney &&
         !bookingTxn &&
         WalletTransactionDisplayHelper.isDisplayable(source);
     final showPaidAmount = !addMoney &&
         WalletTransactionDisplayHelper.isDisplayableAmount(paidAmount);
     final showCommission =
         WalletTransactionDisplayHelper.isDisplayableAmount(commission);
-    final showPaymentMethod = paymentLabel != null;
+    final showPaymentMethod = !_isWithdraw && paymentLabel != null;
+    final showNote = _isWithdraw &&
+        WalletTransactionDisplayHelper.isDisplayable(remark) &&
+        remark!.trim().toLowerCase() != _entryRemark!.toLowerCase();
     final showBookingName = bookingTxn &&
         WalletTransactionDisplayHelper.isDisplayable(resolvedBookingName);
     final showBookingId = bookingTxn &&
@@ -221,10 +242,11 @@ class WalletTransactionEntryCard extends StatelessWidget {
         showReferral ||
         showBookingName ||
         showBookingId ||
+        showNote ||
         showTxnId;
     final Color amountColor = _amountColor(context);
     final heading = WalletTransactionDisplayHelper.headingFor(
-      remark: remark,
+      remark: _entryRemark,
       displayId: displayId,
     );
 
@@ -315,11 +337,12 @@ class WalletTransactionEntryCard extends StatelessWidget {
                   PriceConverter.convertPrice(context, commission!)),
             if (showPaymentMethod)
               _detailRow(context, 'Payment Method', paymentLabel!),
+            if (showNote) _detailRow(context, 'Note', remark!),
             if (showReferral) _detailRow(context, 'Referral', referralName),
           ],
           if (showStatus) ...[
             const SizedBox(height: Dimensions.space8),
-            StatusChip(label: status!, color: _statusColor(context)),
+            StatusChip(label: _statusLabel!, color: _statusColor(context)),
           ],
         ],
       ),

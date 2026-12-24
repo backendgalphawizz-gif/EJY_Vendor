@@ -40,7 +40,7 @@ class ServiceOrderSummaryHelper {
 
   static double calculateDisplayTax({
     required double subTotal,
-    int? tax,
+    num? tax,
     dynamic taxType,
     dynamic taxAmountRaw,
   }) {
@@ -57,7 +57,7 @@ class ServiceOrderSummaryHelper {
 
   static double calculateDiscount({
     required double subTotal,
-    int? discount,
+    num? discount,
     dynamic discountType,
     dynamic discountAmountRaw,
     double coupon = 0,
@@ -94,10 +94,10 @@ class ServiceOrderSummaryHelper {
 
   static ServiceOrderSummary build({
     required double subTotal,
-    int? tax,
+    num? tax,
     dynamic taxType,
     String? taxModel,
-    int? discount,
+    num? discount,
     dynamic discountType,
     dynamic taxAmountRaw,
     dynamic discountAmountRaw,

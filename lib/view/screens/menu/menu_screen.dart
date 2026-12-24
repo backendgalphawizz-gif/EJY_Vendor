@@ -290,6 +290,14 @@ class _MenuBottomSheetState extends State<MenuBottomSheet> {
                                     builder: (_) => const ShopScreen()))),
 
                         CustomBottomSheet(
+                            image: Images.kyc,
+                            title: "KYC",
+                            onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => KYCScreen()))),
+
+                        CustomBottomSheet(
                             image: Images.addProduct,
                             title: getTranslated('Manage_Services', context),
                             onTap: () => Navigator.push(

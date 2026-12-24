@@ -188,6 +188,7 @@ class Data {
     required this.tillTime,
     required this.alternateDatetime,
     required this.paidAmount,
+    required this.payableAmount,
     required this.isPaid,
     required this.couponCode,
     required this.couponAmount,
@@ -250,7 +251,10 @@ class Data {
   final String? bookingTime;
   final String? tillTime;
   final dynamic alternateDatetime;
-  final int? paidAmount;
+  final double? paidAmount;
+
+  /// Full booking total including the wallet part, as the server settles it.
+  final double? payableAmount;
   final int? isPaid;
   final dynamic couponCode;
   final String? couponAmount;
@@ -472,6 +476,7 @@ class Data {
       tillTime: tillTime,
       alternateDatetime: alternateDatetime,
       paidAmount: paidAmount,
+      payableAmount: payableAmount,
       isPaid: isPaid,
       couponCode: couponCode,
       couponAmount: couponAmount,
@@ -541,7 +546,7 @@ class Data {
       discountAmountRaw: discountAmountRaw,
       coupon: ServiceOrderSummaryHelper.amountFrom(couponAmount),
       wallet: ServiceOrderSummaryHelper.amountFrom(walletAmount),
-      paidAmount: (paidAmount ?? 0).toDouble(),
+      paidAmount: paidAmount ?? 0,
     );
   }
 
@@ -590,7 +595,8 @@ class Data {
       bookingTime: _parseString(json["booking_time"]),
       tillTime: _parseString(json["till_time"]),
       alternateDatetime: json["alternate_datetime"],
-      paidAmount: _parseInt(json["paid_amount"]),
+      paidAmount: _parseDouble(json["paid_amount"]),
+      payableAmount: _parseDouble(json["payable_amount"]),
       isPaid: _parseInt(json["is_paid"]),
       couponCode: json["coupon_code"],
       couponAmount: _parseString(json["coupon_amount"]),
@@ -739,12 +745,12 @@ class Service {
   final dynamic choiceOptions;
   final dynamic variation;
   final int? published;
-  final int? unitPrice;
-  final int? purchasePrice;
-  final int? tax;
+  final double? unitPrice;
+  final double? purchasePrice;
+  final double? tax;
   final dynamic taxType;
   final String? taxModel;
-  final int? discount;
+  final double? discount;
   final String? discountType;
   final dynamic currentStock;
   final int? minimumOrderQty;
@@ -760,7 +766,7 @@ class Service {
   final dynamic metaImage;
   final int? requestStatus;
   final dynamic deniedNote;
-  final int? shippingCost;
+  final double? shippingCost;
   final dynamic multiplyQty;
   final dynamic tempShippingCost;
   final dynamic isShippingCostUpdated;
@@ -771,9 +777,9 @@ class Service {
 
   factory Service.fromJson(Map<String, dynamic> json) {
     return Service(
-      id: json["id"],
+      id: _parseInt(json["id"]),
       addedBy: json["added_by"],
-      userId: json["user_id"],
+      userId: _parseInt(json["user_id"]),
       name: json["name"],
       slug: json["slug"],
       productType: json["product_type"],
@@ -783,8 +789,8 @@ class Service {
       subSubCategoryId: json["sub_sub_category_id"],
       brandId: json["brand_id"],
       unit: json["unit"],
-      minQty: json["min_qty"],
-      refundable: json["refundable"],
+      minQty: _parseInt(json["min_qty"]),
+      refundable: _parseInt(json["refundable"]),
       digitalProductType: json["digital_product_type"],
       digitalFileReady: json["digital_file_ready"],
       images: _encodeImagesField(json["images"]),
@@ -796,38 +802,38 @@ class Service {
       videoProvider: json["video_provider"],
       videoUrl: json["video_url"],
       colors: json["colors"],
-      variantProduct: json["variant_product"],
+      variantProduct: _parseInt(json["variant_product"]),
       attributes: json["attributes"],
       choiceOptions: json["choice_options"],
       variation: json["variation"],
-      published: json["published"],
-      unitPrice: json["unit_price"],
-      purchasePrice: json["purchase_price"],
-      tax: json["tax"],
+      published: _parseInt(json["published"]),
+      unitPrice: _parseDouble(json["unit_price"]),
+      purchasePrice: _parseDouble(json["purchase_price"]),
+      tax: _parseDouble(json["tax"]),
       taxType: json["tax_type"],
       taxModel: json["tax_model"],
-      discount: json["discount"],
+      discount: _parseDouble(json["discount"]),
       discountType: json["discount_type"],
       currentStock: json["current_stock"],
-      minimumOrderQty: json["minimum_order_qty"],
+      minimumOrderQty: _parseInt(json["minimum_order_qty"]),
       details: json["details"],
-      freeShipping: json["free_shipping"],
+      freeShipping: _parseInt(json["free_shipping"]),
       attachment: json["attachment"],
-      createdAt: DateTime.tryParse(json["created_at"] ?? ""),
-      updatedAt: DateTime.tryParse(json["updated_at"] ?? ""),
-      status: json["status"],
-      featuredStatus: json["featured_status"],
+      createdAt: DateTime.tryParse(json["created_at"]?.toString() ?? ""),
+      updatedAt: DateTime.tryParse(json["updated_at"]?.toString() ?? ""),
+      status: _parseInt(json["status"]),
+      featuredStatus: _parseInt(json["featured_status"]),
       metaTitle: json["meta_title"],
       metaDescription: json["meta_description"],
       metaImage: json["meta_image"],
-      requestStatus: json["request_status"],
+      requestStatus: _parseInt(json["request_status"]),
       deniedNote: json["denied_note"],
-      shippingCost: json["shipping_cost"],
+      shippingCost: _parseDouble(json["shipping_cost"]),
       multiplyQty: json["multiply_qty"],
       tempShippingCost: json["temp_shipping_cost"],
       isShippingCostUpdated: json["is_shipping_cost_updated"],
       code: json["code"],
-      reviewsCount: json["reviews_count"],
+      reviewsCount: _parseInt(json["reviews_count"]),
       translations: json["translations"] == null
           ? []
           : List<dynamic>.from(json["translations"]!.map((x) => x)),
@@ -924,7 +930,7 @@ class User {
   final int? isPhoneVerified;
   final String? temporaryToken;
   final int? isEmailVerified;
-  final int? walletBalance;
+  final double? walletBalance;
   final dynamic loyaltyPoint;
   final int? loginHitCount;
   final int? isTempBlocked;
@@ -934,16 +940,16 @@ class User {
   final int? planStatus;
   final dynamic planId;
   final dynamic planExpireDate;
-  final int? dailyBonusAmount;
+  final double? dailyBonusAmount;
   final dynamic referralBonus;
-  final int? repurchaseWallet;
-  final int? withdrawalWallet;
+  final double? repurchaseWallet;
+  final double? withdrawalWallet;
   final int? isFrenchise;
-  final int? fundWallet;
+  final double? fundWallet;
 
   factory User.fromJson(Map<String, dynamic> json) {
     return User(
-      id: json["id"],
+      id: _parseInt(json["id"]),
       name: json["name"],
       fName: json["f_name"],
       lName: json["l_name"],
@@ -951,8 +957,8 @@ class User {
       image: json["image"],
       email: json["email"],
       emailVerifiedAt: json["email_verified_at"],
-      createdAt: DateTime.tryParse(json["created_at"] ?? ""),
-      updatedAt: DateTime.tryParse(json["updated_at"] ?? ""),
+      createdAt: DateTime.tryParse(json["created_at"]?.toString() ?? ""),
+      updatedAt: DateTime.tryParse(json["updated_at"]?.toString() ?? ""),
       streetAddress: json["street_address"],
       age: json["age"],
       gender: json["gender"],
@@ -967,31 +973,31 @@ class User {
       houseNo: json["house_no"],
       apartmentNo: json["apartment_no"],
       cmFirebaseToken: json["cm_firebase_token"],
-      isActive: json["is_active"],
+      isActive: _parseInt(json["is_active"]),
       paymentCardLastFour: json["payment_card_last_four"],
       paymentCardBrand: json["payment_card_brand"],
       paymentCardFawryToken: json["payment_card_fawry_token"],
       loginMedium: json["login_medium"],
       socialId: json["social_id"],
-      isPhoneVerified: json["is_phone_verified"],
+      isPhoneVerified: _parseInt(json["is_phone_verified"]),
       temporaryToken: json["temporary_token"],
-      isEmailVerified: json["is_email_verified"],
-      walletBalance: json["wallet_balance"],
+      isEmailVerified: _parseInt(json["is_email_verified"]),
+      walletBalance: _parseDouble(json["wallet_balance"]),
       loyaltyPoint: json["loyalty_point"],
-      loginHitCount: json["login_hit_count"],
-      isTempBlocked: json["is_temp_blocked"],
+      loginHitCount: _parseInt(json["login_hit_count"]),
+      isTempBlocked: _parseInt(json["is_temp_blocked"]),
       tempBlockTime: json["temp_block_time"],
       referralCode: json["referral_code"],
       friendReferral: json["friend_referral"],
-      planStatus: json["plan_status"],
+      planStatus: _parseInt(json["plan_status"]),
       planId: json["plan_id"],
       planExpireDate: json["plan_expire_date"],
-      dailyBonusAmount: json["daily_bonus_amount"],
+      dailyBonusAmount: _parseDouble(json["daily_bonus_amount"]),
       referralBonus: json["referral_bonus"],
-      repurchaseWallet: json["repurchase_wallet"],
-      withdrawalWallet: json["withdrawal_wallet"],
-      isFrenchise: json["is_frenchise"],
-      fundWallet: _parseInt(json["fund_wallet"]),
+      repurchaseWallet: _parseDouble(json["repurchase_wallet"]),
+      withdrawalWallet: _parseDouble(json["withdrawal_wallet"]),
+      isFrenchise: _parseInt(json["is_frenchise"]),
+      fundWallet: _parseDouble(json["fund_wallet"]),
     );
   }
 }

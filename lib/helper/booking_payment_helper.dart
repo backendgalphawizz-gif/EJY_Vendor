@@ -7,12 +7,19 @@ class BookingPaymentHelper {
     return double.tryParse(raw.toString().trim()) ?? 0;
   }
 
-  static double paidAmount(Data booking) => (booking.paidAmount ?? 0).toDouble();
+  /// Booking total, wallet part included. Older servers do not send payable_amount.
+  static double totalAmount(Data booking) {
+    final payable = booking.payableAmount ?? 0;
+    if (payable > 0) return payable;
+    final paid = booking.paidAmount ?? 0;
+    final wallet = walletAmount(booking);
+    return paid > wallet ? paid : wallet;
+  }
 
   static double walletAmount(Data booking) => parseAmount(booking.walletAmount);
 
   static double cashPart(Data booking) {
-    final value = paidAmount(booking) - walletAmount(booking);
+    final value = totalAmount(booking) - walletAmount(booking);
     return value < 0 ? 0 : value;
   }
 
@@ -43,6 +50,9 @@ class BookingPaymentHelper {
   static String completeConfirm(Data booking) {
     if (isCash(booking)) {
       return 'Have you collected ${rupee(cashPart(booking))} in cash from the customer? Admin commission will be deducted from your wallet.';
+    }
+    if (isOnline(booking) && booking.isPaid != 1) {
+      return 'Mark this service as completed? Your earnings will be added to your wallet after the customer payment is confirmed.';
     }
     return 'Mark this service as completed? Your earnings will be added to your wallet.';
   }

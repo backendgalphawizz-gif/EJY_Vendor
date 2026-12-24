@@ -36,6 +36,7 @@ import 'package:sixvalley_vendor_app/provider/transaction_provider.dart';
 import 'package:sixvalley_vendor_app/theme/dark_theme.dart';
 import 'package:sixvalley_vendor_app/theme/light_theme.dart';
 import 'package:sixvalley_vendor_app/utill/app_constants.dart';
+import 'package:sixvalley_vendor_app/view/base/connectivity_guard.dart';
 import 'package:sixvalley_vendor_app/view/screens/splash/splash_screen.dart';
 import 'package:sizer/sizer.dart';
 import 'di_container.dart' as di;
@@ -47,6 +48,7 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
   // Keep startup minimal so Play Store installs never hang before first frame.
   try {
@@ -170,6 +172,8 @@ class _MyAppState extends State<MyApp> {
               GlobalCupertinoLocalizations.delegate,
             ],
             supportedLocales: locals,
+            builder: (context, child) =>
+                ConnectivityGuard(child: child ?? const SizedBox.shrink()),
             home: SplashScreen(orderId: widget.orderId),
           );
         },

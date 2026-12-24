@@ -25,13 +25,13 @@ class TitleRow extends StatelessWidget {
     }
 
     return Row(children: [
-      Flexible(
+      Expanded(
         flex: 3,
         child: Text(title!, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: ubuntuTitle.copyWith(color: color ?? (isPopular? Theme.of(context).cardColor : isPrimary? Theme.of(context).primaryColor : ColorResources.textPrimary(context)))),
       ),
       eventDuration == null
-          ? const Expanded(child: SizedBox.shrink())
+          ? const SizedBox.shrink()
           : Expanded(
               child: Row(children: [
               const SizedBox(width: 5),

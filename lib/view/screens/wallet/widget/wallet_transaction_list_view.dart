@@ -14,28 +14,13 @@ class WalletTransactionListView extends StatelessWidget {
         .whereType<WalletData>()
         .toList();
 
-    if (walletItems.isNotEmpty) {
-      return ListView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: walletItems.length,
-        itemBuilder: (context, index) => TransactionGetWalletWidget(
-          transactionModel: walletItems[index],
-        ),
-      );
-    }
-
-    final fallbackList = transactionProvider!.transactionList;
-    if (fallbackList == null || fallbackList.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
     return ListView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: fallbackList.length,
-      itemBuilder: (context, index) =>
-          TransactionWidget(transactionModel: fallbackList[index]),
+      itemCount: walletItems.length,
+      itemBuilder: (context, index) => TransactionGetWalletWidget(
+        transactionModel: walletItems[index],
+      ),
     );
   }
 }

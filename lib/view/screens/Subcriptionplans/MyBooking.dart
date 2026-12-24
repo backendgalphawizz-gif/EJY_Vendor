@@ -264,7 +264,10 @@ class _MyBookingPageState extends State<MyBookingPage>
             if (!mounted) return;
             await Provider.of<ProfileProvider>(context, listen: false)
                 .getSellerInfo();
-            await getBookingHistory();
+            if (!mounted) return;
+            // The vendor already confirmed this action; finish it now.
+            await _updateBookingFromList(
+                status: status, bookingData: bookingData);
           },
         );
         return false;
@@ -646,7 +649,10 @@ class _MyBookingPageState extends State<MyBookingPage>
                   _infoTile(Icons.email_outlined, 'Email',
                       booking?.patientEmail ?? ''),
                   _infoTile(Icons.payments_outlined, 'Amount',
-                      booking?.paidAmount?.toString() ?? ''),
+                      booking == null
+                          ? ''
+                          : BookingPaymentHelper.rupee(
+                              BookingPaymentHelper.totalAmount(booking))),
                   _infoTile(Icons.location_on_outlined, 'Address',
                       booking?.googleAddress ?? ''),
                   _infoTile(Icons.history, 'Booked On',

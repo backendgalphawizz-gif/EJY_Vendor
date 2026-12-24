@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:sixvalley_vendor_app/helper/app_update_helper.dart';
-import 'package:sixvalley_vendor_app/helper/network_info.dart';
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
 import 'package:sixvalley_vendor_app/provider/profile_provider.dart';
 import 'package:sixvalley_vendor_app/utill/color_resources.dart';
@@ -28,7 +27,6 @@ class DashboardScreenState extends State<DashboardScreen>
   void initState() {
     super.initState();
     Provider.of<ProfileProvider>(context, listen: false).getSellerInfo();
-    NetworkInfo.checkConnectivity(context);
 
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {

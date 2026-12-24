@@ -5,13 +5,20 @@ import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
 
 void showCustomSnackBar(String? message, BuildContext? context,
-    {bool isError = true, bool isToaster = true}) {
+    {bool isError = true,
+    bool isToaster = true,
+    Duration duration = const Duration(seconds: 2)}) {
   if (message == null || message.isEmpty) return;
 
   final Color background =
       isError ? ColorResources.danger : ColorResources.success;
 
-  if (context != null) {
+  // A snack bar is drawn behind an open bottom sheet or dialog, so use a toast there.
+  final bool onPopup = context != null &&
+      context.mounted &&
+      ModalRoute.of(context) is PopupRoute;
+
+  if (context != null && context.mounted && !onPopup) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger != null) {
       final bottomInset = MediaQuery.of(context).viewPadding.bottom;
@@ -42,7 +49,7 @@ void showCustomSnackBar(String? message, BuildContext? context,
               ),
             ],
           ),
-          duration: const Duration(seconds: 2),
+          duration: duration,
         ),
       );
       return;
@@ -51,7 +58,7 @@ void showCustomSnackBar(String? message, BuildContext? context,
 
   Fluttertoast.showToast(
     msg: message,
-    toastLength: Toast.LENGTH_SHORT,
+    toastLength: onPopup ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT,
     gravity: ToastGravity.BOTTOM,
     timeInSecForIosWeb: 2,
     backgroundColor: background,

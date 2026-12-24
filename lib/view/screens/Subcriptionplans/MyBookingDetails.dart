@@ -30,6 +30,7 @@ import '../../../provider/splash_provider.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
 import '../Service/RescheduleModel.dart';
+
 class BookingDetailsScreen extends StatefulWidget {
   final Data? bookingData;
 
@@ -123,8 +124,8 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(Dimensions.space16,
-                Dimensions.space16, Dimensions.space16, 0),
+            padding: const EdgeInsets.fromLTRB(
+                Dimensions.space16, Dimensions.space16, Dimensions.space16, 0),
             child: _sectionTitle(title, icon),
           ),
           Padding(
@@ -635,10 +636,10 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                     code,
                     currentStatus: _effectiveStatus,
                   ),
-                  message: code == BookingStatusHelper.completed &&
-                          _booking != null
-                      ? BookingPaymentHelper.completeConfirm(_booking!)
-                      : BookingStatusHelper.confirmMessageFor(code),
+                  message:
+                      code == BookingStatusHelper.completed && _booking != null
+                          ? BookingPaymentHelper.completeConfirm(_booking!)
+                          : BookingStatusHelper.confirmMessageFor(code),
                   onConfirm: () => _updateBookingStatus(status: code),
                 ),
               ),
@@ -673,20 +674,25 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
         isBackButtonExist: true,
       ),
       bottomNavigationBar: _buildActionButtons(),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(Dimensions.space16),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildImageCarousel(_resolveServiceImageUrls()),
-                const SizedBox(height: Dimensions.space16),
-                _buildUnifiedBookingCard(booking),
-                const SizedBox(height: Dimensions.space8),
-                _buildStatusTimelineSection(),
-              ],
+      body: RefreshIndicator(
+        color: Theme.of(context).primaryColor,
+        onRefresh: _refreshBooking,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(Dimensions.space16),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildImageCarousel(_resolveServiceImageUrls()),
+                  const SizedBox(height: Dimensions.space16),
+                  _buildUnifiedBookingCard(booking),
+                  const SizedBox(height: Dimensions.space8),
+                  _buildStatusTimelineSection(),
+                ],
+              ),
             ),
           ),
         ),
@@ -715,7 +721,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
       var request = http.MultipartRequest(
         'POST',
         Uri.parse(
-          'https://eyjtent.com/api/v3/seller/services/get_timeslots',
+          '${AppConstants.baseUrl}/api/v3/seller/services/get_timeslots',
         ),
       );
       request.fields.addAll({
@@ -838,18 +844,24 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  text('From:', textColor: ColorResources.textPrimary(context)),
+                                  text('From:',
+                                      textColor:
+                                          ColorResources.textPrimary(context)),
                                   text(
                                       rescheduleModel!.data[index].fromTime ??
                                           '',
-                                      textColor: ColorResources.textPrimary(context)),
+                                      textColor:
+                                          ColorResources.textPrimary(context)),
                                   SizedBox(
                                     width: 20,
                                   ),
-                                  text('To:', textColor: ColorResources.textPrimary(context)),
+                                  text('To:',
+                                      textColor:
+                                          ColorResources.textPrimary(context)),
                                   text(
                                       rescheduleModel!.data[index].toTime ?? '',
-                                      textColor: ColorResources.textPrimary(context))
+                                      textColor:
+                                          ColorResources.textPrimary(context))
                                 ],
                               ),
                             ),
@@ -880,7 +892,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
       var request = http.MultipartRequest(
         'POST',
         Uri.parse(
-          'https://eyjtent.com/api/v3/seller/services/reschedule_service',
+          '${AppConstants.baseUrl}/api/v3/seller/services/reschedule_service',
         ),
       );
 
@@ -979,6 +991,9 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
             if (!mounted) return;
             await Provider.of<ProfileProvider>(context, listen: false)
                 .getSellerInfo();
+            if (!mounted) return;
+            // The vendor already confirmed this action; finish it now.
+            await _updateBookingStatus(status: status);
           },
         );
         return;

@@ -163,6 +163,13 @@ class BankEditingScreenState extends State<BankEditingScreen> {
               physics: const BouncingScrollPhysics(),
               children: [
 
+                Text(
+                  'For your safety, changing bank details sends your KYC for admin approval again. Withdrawals open once it is approved.',
+                  style: ubuntuCaption.copyWith(
+                      color: ColorResources.textSecondary(context)),
+                ),
+                const SizedBox(height: Dimensions.space16),
+
                 _label(getTranslated('holder_name', context)!),
                 CustomTextField(
                   border: true,

@@ -7,9 +7,39 @@ import 'package:sixvalley_vendor_app/data/model/response/transaction_model.dart'
 import 'package:sixvalley_vendor_app/data/model/response/year_model.dart';
 import 'package:sixvalley_vendor_app/data/repository/transaction_repo.dart';
 import 'package:sixvalley_vendor_app/helper/api_checker.dart';
+import 'package:sixvalley_vendor_app/helper/api_message_helper.dart';
 import 'package:sixvalley_vendor_app/helper/date_converter.dart';
 
 import '../data/model/response/bonus_transaction.dart';
+
+/// Paging state of one list. A new first page makes answers to older requests stale.
+class PagedListState {
+  int _page = 0;
+  int _request = 0;
+  bool hasMore = false;
+  bool loadingMore = false;
+
+  bool get canLoadMore => hasMore && !loadingMore;
+
+  int start({required bool firstPage}) {
+    if (firstPage) {
+      _page = 0;
+      hasMore = false;
+    }
+    loadingMore = !firstPage;
+    return ++_request;
+  }
+
+  int get nextPage => _page + 1;
+  bool isCurrent(int request) => request == _request;
+
+  void finish({int? received}) {
+    loadingMore = false;
+    if (received == null) return;
+    _page++;
+    hasMore = received >= TransactionRepo.pageSize;
+  }
+}
 
 class TransactionProvider extends ChangeNotifier {
   final TransactionRepo? transactionRepo;
@@ -18,7 +48,7 @@ class TransactionProvider extends ChangeNotifier {
 
   List<TransactionModel>? _transactionList;
   List<BonusTransaction>? _bonustransactionList;
-  late List<TransactionModel> _allTransactionList;
+  List<TransactionModel> _allTransactionList = [];
   List<TransactionModel>? get transactionList => _transactionList;
   List<BonusTransaction>? get bonustransactionList => _bonustransactionList;
 
@@ -40,12 +70,16 @@ class TransactionProvider extends ChangeNotifier {
   List<int?> get monthIds => _monthIds;
 
   int _transactionTypeIndex = 0;
+  final PagedListState transactionPaging = PagedListState();
+  final PagedListState bonusPaging = PagedListState();
+  final PagedListState walletPaging = PagedListState();
+  Future<ApiResponse> Function(int page)? _transactionQuery;
   int get transactionTypeIndex => _transactionTypeIndex;
 
   void setIndex(BuildContext context, int index) {
     _transactionTypeIndex = index;
     if (_transactionTypeIndex == 0) {
-      getTransactionList(context, 'all', '', '');
+      getTransactionList(context, 'all', '', '', type: 'withdraw');
     } else if (_transactionTypeIndex == 1) {
       getTransactionList(context, 'pending', '', '');
     } else if (_transactionTypeIndex == 2) {
@@ -71,60 +105,82 @@ class TransactionProvider extends ChangeNotifier {
   }
 
   Future<void> getTransactionList(
-      BuildContext context, status, from, to) async {
-    ApiResponse apiResponse =
-        await transactionRepo!.getTransactionList(status, from, to);
-    if (apiResponse.response != null &&
-        apiResponse.response!.statusCode == 200) {
-      _transactionList = [];
-      _allTransactionList = [];
-      final items = _extractTransactionItems(apiResponse.response!.data);
-      for (final item in items) {
-        final model = TransactionModel.fromJson(item);
-        _transactionList!.add(model);
-        _allTransactionList.add(model);
-      }
+      BuildContext context, status, from, to,
+      {String type = 'all'}) async {
+    _transactionQuery = (page) => transactionRepo!
+        .getTransactionList(status, from, to, type: type, page: page);
+    await _loadTransactions(firstPage: true);
+  }
+
+  Future<void> loadMoreTransactions() async {
+    if (!transactionPaging.canLoadMore) return;
+    await _loadTransactions(firstPage: false);
+  }
+
+  Future<void> _loadTransactions({required bool firstPage}) async {
+    // The wallet screen and the Withdrawal tab share this list: only the last request counts.
+    final request = transactionPaging.start(firstPage: firstPage);
+    if (!firstPage) notifyListeners();
+    final apiResponse = await _transactionQuery!(transactionPaging.nextPage);
+    if (!transactionPaging.isCurrent(request)) return;
+    if (apiResponse.response?.statusCode == 200) {
+      final items = _extractTransactionItems(apiResponse.response!.data)
+          .map((item) => TransactionModel.fromJson(item))
+          .toList();
+      _allTransactionList = [if (!firstPage) ..._allTransactionList, ...items];
+      _transactionList = [if (!firstPage) ...?_transactionList, ...items];
+      transactionPaging.finish(received: items.length);
     } else {
+      transactionPaging.finish();
       ApiChecker.checkApi(apiResponse);
     }
     notifyListeners();
   }
 
-  Future<void> getBonusList(BuildContext context, int? id) async {
-    ApiResponse apiResponse = await transactionRepo!.getBonusTransaction(id);
-    if (apiResponse.response != null &&
-        apiResponse.response!.statusCode == 200) {
-      _bonustransactionList = [];
-      final body = apiResponse.response!.data;
-      final items = _extractTransactionItems(body);
-      for (final item in items) {
-        _bonustransactionList!.add(BonusTransaction.fromJson(item));
-      }
+  Future<void> getBonusList() => _loadBonus(firstPage: true);
+
+  Future<void> loadMoreBonus() async {
+    if (bonusPaging.canLoadMore) await _loadBonus(firstPage: false);
+  }
+
+  Future<void> _loadBonus({required bool firstPage}) async {
+    final request = bonusPaging.start(firstPage: firstPage);
+    if (!firstPage) notifyListeners();
+    final apiResponse =
+        await transactionRepo!.getBonusTransaction(page: bonusPaging.nextPage);
+    if (!bonusPaging.isCurrent(request)) return;
+    if (apiResponse.response?.statusCode == 200) {
+      final items = _extractTransactionItems(apiResponse.response!.data)
+          .map((item) => BonusTransaction.fromJson(item))
+          .toList();
+      _bonustransactionList = [
+        if (!firstPage) ...?_bonustransactionList,
+        ...items
+      ];
+      bonusPaging.finish(received: items.length);
     } else {
+      bonusPaging.finish();
       ApiChecker.checkApi(apiResponse);
     }
     notifyListeners();
   }
 
-  Future<void> addMoney(BuildContext context, tid, amount) async {
-    amount = amount / 100;
-    ApiResponse apiResponse =
-        await transactionRepo!.getAddmoney(tid, amount.toString());
-    // await transactionRepo!.getTransactionList(tid, amount);
-    if (apiResponse.response != null &&
-        apiResponse.response!.statusCode == 200) {
-      // return true;
-      // _transactionList = [];
-      // _allTransactionList = [];
-      // apiResponse.response!.data.forEach((transaction) {
-      //   _transactionList!.add(TransactionModel.fromJson(transaction));
-      //   _allTransactionList.add(TransactionModel.fromJson(transaction));
-      // });
-    } else {
+  /// Credits a Razorpay payment. Returns null on success, else the message to show.
+  Future<String?> addMoney(String paymentId, double rupees) async {
+    final apiResponse = await transactionRepo!
+        .getAddmoney(paymentId, rupees.toStringAsFixed(2));
+    final data = apiResponse.response?.data;
+    // The server answers 200 with status false when the payment is not accepted.
+    final ok = apiResponse.response?.statusCode == 200 &&
+        !(data is Map && data['status'] == false);
+    if (ok) return null;
+    if (apiResponse.response?.statusCode != 200) {
       ApiChecker.checkApi(apiResponse);
     }
-    notifyListeners();
+    return ApiMessageHelper.fromApiResponse(apiResponse) ??
+        'Could not add money to your wallet';
   }
+
   // Future<void> addFundMoney(BuildContext context, tid, amount) async {
   //   amount = amount / 100;
   //   ApiResponse apiResponse =
@@ -205,23 +261,27 @@ class TransactionProvider extends ChangeNotifier {
   Future<void> initget_wallet_transaction() async {
     _walletLoading = true;
     _walletList = [];
-    notifyListeners();
+    await _loadWallet(firstPage: true);
+  }
 
-    ApiResponse apiResponse =
-        await transactionRepo!.initget_wallet_transaction();
-    if (apiResponse.response != null &&
-        apiResponse.response!.statusCode == 200) {
-      final body = apiResponse.response!.data;
-      if (body is Map) {
-        _walletList =
-            WalletModel.fromJson(Map<String, dynamic>.from(body)).data ?? [];
-      } else {
-        final items = _extractTransactionItems(body);
-        _walletList = items
-            .map((e) => WalletData.fromJson(e))
-            .toList();
-      }
+  Future<void> loadMoreWallet() async {
+    if (walletPaging.canLoadMore) await _loadWallet(firstPage: false);
+  }
+
+  Future<void> _loadWallet({required bool firstPage}) async {
+    final request = walletPaging.start(firstPage: firstPage);
+    notifyListeners();
+    final apiResponse = await transactionRepo!
+        .initget_wallet_transaction(page: walletPaging.nextPage);
+    if (!walletPaging.isCurrent(request)) return;
+    if (apiResponse.response?.statusCode == 200) {
+      final items = _extractTransactionItems(apiResponse.response!.data)
+          .map((item) => WalletData.fromJson(item))
+          .toList();
+      _walletList = [if (!firstPage) ..._walletList, ...items];
+      walletPaging.finish(received: items.length);
     } else {
+      walletPaging.finish();
       if (kDebugMode) {
         print(apiResponse.error.toString());
       }

@@ -7,28 +7,28 @@ import 'package:sixvalley_vendor_app/data/model/response/year_model.dart';
 import 'package:sixvalley_vendor_app/utill/app_constants.dart';
 
 class TransactionRepo {
+  static const int pageSize = 30;
+
   final DioClient? dioClient;
   TransactionRepo({required this.dioClient});
 
   Future<ApiResponse> getTransactionList(
-      String status, String from, String to) async {
+      String status, String from, String to,
+      {String type = 'all', int page = 1}) async {
     try {
       final Response response = await dioClient!
-          .get('${AppConstants.transactionUri}$status&from=$from&to=$to');
+          .get('${AppConstants.transactionUri}$status&from=$from&to=$to&transaction_type=$type&limit=$pageSize&offset=$page');
       return ApiResponse.withSuccess(response);
     } catch (e) {
       return ApiResponse.withError(ApiErrorHandler.getMessage(e));
     }
   }
 
-  Future<ApiResponse> getBonusTransaction(int? id) async {
+  Future<ApiResponse> getBonusTransaction({int page = 1}) async {
     try {
-      print("bonustransactionsUri ${id}");
       final Response response = await dioClient!.get(
-        '${AppConstants.bonustransactionsUri}',
-        // data: {"user_id": "$id"}
+        '${AppConstants.bonustransactionsUri}?transaction_type=bonus&limit=$pageSize&offset=$page',
       );
-      print("bonustransactionsUri ${response.data}");
       return ApiResponse.withSuccess(response);
     } catch (e) {
       return ApiResponse.withError(ApiErrorHandler.getMessage(e));
@@ -61,10 +61,11 @@ class TransactionRepo {
   //   }
   // }
 
-  Future<ApiResponse> initget_wallet_transaction() async {
+  Future<ApiResponse> initget_wallet_transaction({int page = 1}) async {
     try {
       final Response response =
-          await dioClient!.get('${AppConstants.getWalletTransaction}');
+          await dioClient!.get(
+              '${AppConstants.getWalletTransaction}?limit=$pageSize&offset=$page');
       return ApiResponse.withSuccess(response);
     } catch (e) {
       return ApiResponse.withError(ApiErrorHandler.getMessage(e));

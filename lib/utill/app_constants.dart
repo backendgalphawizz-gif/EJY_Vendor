@@ -5,8 +5,9 @@ class AppConstants {
   static const String appName = 'EJY Vendor App';
   static const String appVersion = '14.0';
   static const String companyName = 'EJY Vendor';
-  static const String baseUrl = 'https://eyjtent.com';
-  static const String razorpayTestKey = 'rzp_test_UUBtmcArqOLqIY';
+  static const String baseUrl =
+      String.fromEnvironment('BASE_URL', defaultValue: 'https://eyjtent.com');
+  static const String razorpayTestKey = 'rzp_test_LCkZbZ1I6bhewi';
   static const String razorpayMerchantName = 'EJY';
   static const String razorpayLogoUrl =
       'https://eyjtent.com/uploads/logo/Antsnest-fev1.png';
@@ -217,7 +218,7 @@ class AppConstants {
   static const String userPassword = 'user_password';
   static const String userNumber = 'user_number';
   static const String searchAddress = 'search_address';
-  static const String topic = 'six_valley_seller';
+  static const String topic = 'ejy-app-vendor';
   static const String userEmail = 'user_email';
   static const String langKey = 'lang';
   static const String addMoney = "/api/v3/seller/add_money";

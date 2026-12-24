@@ -1,5 +1,6 @@
 import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
@@ -15,27 +16,119 @@ class ServiceFormGap extends StatelessWidget {
 
 class ServiceFormLabel extends StatelessWidget {
   final String label;
+  final bool isRequired;
 
   const ServiceFormLabel({
     Key? key,
     required this.label,
+    this.isRequired = false,
   }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+    final style = robotoMedium.copyWith(
+      fontSize: Dimensions.fontSizeSmall + 1,
+      color: ColorResources.textSecondary(context),
+    );
     return Padding(
       padding: const EdgeInsets.only(
         left: 2,
         bottom: Dimensions.space8,
       ),
-      child: Text(
-        label,
-        style: robotoMedium.copyWith(
-          fontSize: Dimensions.fontSizeSmall + 1,
-          color: ColorResources.textSecondary(context),
+      child: Text.rich(
+        TextSpan(
+          text: label,
+          style: style,
+          children: [
+            if (isRequired)
+              TextSpan(
+                text: ' *',
+                style: style.copyWith(color: ColorResources.danger),
+              ),
+          ],
         ),
       ),
     );
+  }
+}
+
+class ServiceFieldError extends StatelessWidget {
+  final String? errorText;
+
+  const ServiceFieldError({Key? key, this.errorText}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    if (errorText == null || errorText!.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(left: 12, top: 6),
+      child: Text(
+        errorText!,
+        style: robotoRegular.copyWith(
+          fontSize: Dimensions.fontSizeSmall,
+          color: ColorResources.danger,
+        ),
+      ),
+    );
+  }
+}
+
+class ServiceFieldValidators {
+  ServiceFieldValidators._();
+
+  static const double maxPrice = 9999999;
+
+  static List<TextInputFormatter> amountFormatters({int maxIntegerDigits = 7}) {
+    return [
+      FilteringTextInputFormatter.allow(
+        RegExp('^\\d{0,$maxIntegerDigits}(\\.\\d{0,2})?'),
+      ),
+    ];
+  }
+
+  static String? price(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return 'Please enter price';
+    final price = double.tryParse(text);
+    if (price == null) return 'Please enter a valid price';
+    if (price <= 0) return 'Price must be greater than 0';
+    if (price > maxPrice) return 'Price cannot be more than 9999999';
+    return null;
+  }
+
+  static String? discount(
+    String? value, {
+    required String priceText,
+    required String discountType,
+  }) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return 'Please enter discount (0 for no discount)';
+    final discount = double.tryParse(text);
+    if (discount == null) return 'Please enter a valid discount';
+    if (discount < 0) return 'Discount cannot be negative';
+    if (discountType == 'percent') {
+      if (discount >= 100) return 'Discount must be less than 100%';
+    } else {
+      final price = double.tryParse(priceText.trim());
+      if (price != null && discount >= price) {
+        return 'Discount must be less than price';
+      }
+    }
+    return null;
+  }
+
+  static FormFieldValidator<String> requiredText(String message) {
+    return (value) => (value?.trim() ?? '').isEmpty ? message : null;
+  }
+
+  static String? taxPercent(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return null;
+    final tax = double.tryParse(text);
+    if (tax == null) return 'Please enter a valid tax';
+    if (tax < 0) return 'Tax cannot be negative';
+    if (tax > 100) return 'Tax cannot be more than 100%';
+    return null;
   }
 }
 
@@ -51,6 +144,9 @@ class ServiceTextField extends StatelessWidget {
   final TextInputType keyboardType;
   final int maxLines;
   final String? hintText;
+  final List<TextInputFormatter>? inputFormatters;
+  final FormFieldValidator<String>? validator;
+  final bool isRequired;
 
   const ServiceTextField({
     Key? key,
@@ -59,6 +155,9 @@ class ServiceTextField extends StatelessWidget {
     this.keyboardType = TextInputType.text,
     this.maxLines = 1,
     this.hintText,
+    this.inputFormatters,
+    this.validator,
+    this.isRequired = false,
   }) : super(key: key);
 
   @override
@@ -69,12 +168,17 @@ class ServiceTextField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ServiceFormLabel(label: label),
+        ServiceFormLabel(label: label, isRequired: isRequired),
         TextFormField(
           controller: controller,
           maxLines: maxLines,
           minLines: isMultiline ? (maxLines < 4 ? maxLines : 4) : 1,
           keyboardType: keyboardType,
+          inputFormatters: inputFormatters,
+          validator: validator,
+          autovalidateMode: validator != null
+              ? AutovalidateMode.onUserInteraction
+              : AutovalidateMode.disabled,
           textAlignVertical:
               isMultiline ? TextAlignVertical.top : TextAlignVertical.center,
           cursorColor: Theme.of(context).primaryColor,
@@ -97,6 +201,10 @@ class ServiceTextField extends StatelessWidget {
             enabledBorder: _serviceBorder(border),
             focusedBorder:
                 _serviceBorder(Theme.of(context).primaryColor, width: 1.5),
+            errorBorder: _serviceBorder(ColorResources.danger),
+            focusedErrorBorder:
+                _serviceBorder(ColorResources.danger, width: 1.5),
+            errorMaxLines: 2,
           ),
         ),
       ],
@@ -110,6 +218,8 @@ class ServiceDropdownField extends StatelessWidget {
   final List<String> items;
   final ValueChanged<String?> onChanged;
   final String? hintText;
+  final bool isRequired;
+  final String? errorText;
 
   const ServiceDropdownField({
     Key? key,
@@ -118,6 +228,8 @@ class ServiceDropdownField extends StatelessWidget {
     required this.items,
     required this.onChanged,
     this.hintText,
+    this.isRequired = false,
+    this.errorText,
   }) : super(key: key);
 
   String _displayLabel(String item) {
@@ -133,18 +245,23 @@ class ServiceDropdownField extends StatelessWidget {
   Widget build(BuildContext context) {
     final primary = Theme.of(context).primaryColor;
     final Color textColor = ColorResources.textPrimary(context);
+    final hasError = errorText != null && errorText!.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ServiceFormLabel(label: label),
+        ServiceFormLabel(label: label, isRequired: isRequired),
         Container(
           width: double.infinity,
           height: 50,
           decoration: BoxDecoration(
             color: ColorResources.surface(context),
             borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-            border: Border.all(color: ColorResources.border(context)),
+            border: Border.all(
+              color: hasError
+                  ? ColorResources.danger
+                  : ColorResources.border(context),
+            ),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton2<String>(
@@ -219,6 +336,7 @@ class ServiceDropdownField extends StatelessWidget {
             ),
           ),
         ),
+        ServiceFieldError(errorText: errorText),
       ],
     );
   }
@@ -228,27 +346,36 @@ class ServiceImageUploadCard extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   final Widget preview;
+  final bool isRequired;
+  final String? errorText;
 
   const ServiceImageUploadCard({
     Key? key,
     required this.label,
     required this.onTap,
     required this.preview,
+    this.isRequired = false,
+    this.errorText,
   }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).primaryColor;
+    final hasError = errorText != null && errorText!.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ServiceFormLabel(label: label),
+        ServiceFormLabel(label: label, isRequired: isRequired),
         Material(
           color: ColorResources.surface(context),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-            side: BorderSide(color: ColorResources.border(context)),
+            side: BorderSide(
+              color: hasError
+                  ? ColorResources.danger
+                  : ColorResources.border(context),
+            ),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -276,6 +403,7 @@ class ServiceImageUploadCard extends StatelessWidget {
             ),
           ),
         ),
+        ServiceFieldError(errorText: errorText),
       ],
     );
   }

@@ -1,19 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:sixvalley_vendor_app/provider/profile_provider.dart';
-import 'package:sixvalley_vendor_app/view/screens/transaction/transaction_screen.dart';
-import 'package:sixvalley_vendor_app/view/screens/wallettransaction/walletaddtransaction.dart';
 
 import '../../../localization/language_constrants.dart';
-import '../../../provider/auth_provider.dart';
 import '../../../provider/transaction_provider.dart';
 import '../../../utill/color_resources.dart';
 import '../../../utill/dimensions.dart';
 import '../../../utill/styles.dart';
 import '../../base/app_loading.dart';
-import '../../base/custom_app_bar.dart';
 import '../../base/no_data_screen.dart';
+import 'package:sixvalley_vendor_app/view/base/paged_list_view.dart';
 import '../transaction/widget/transaction_widget.dart';
 
 class EarningbonusScreen extends StatefulWidget {
@@ -25,9 +21,7 @@ class EarningbonusScreen extends StatefulWidget {
 
 class _EarningbonusScreenState extends State<EarningbonusScreen> {
   void _loadData(BuildContext context) {
-    Provider.of<TransactionProvider>(context, listen: false).getBonusList(
-        context,
-        Provider.of<ProfileProvider>(context, listen: false).userInfoModel?.id);
+    Provider.of<TransactionProvider>(context, listen: false).getBonusList();
   }
 
   double filterHeight = 45;
@@ -65,13 +59,14 @@ class _EarningbonusScreenState extends State<EarningbonusScreen> {
             Expanded(
               child: transactionProvider.bonustransactionList != null
                   ? transactionProvider.bonustransactionList!.isNotEmpty
-                      ? ListView.builder(
-                          padding: const EdgeInsets.symmetric(vertical: Dimensions.space12),
-                          itemCount:
-                              transactionProvider.bonustransactionList!.length,
-                          itemBuilder: (context, index) => BonusTransactionWidget(
-                              transactionModel:
-                                  transactionProvider.bonustransactionList![index]))
+                      ? PagedListView(
+                    itemCount: transactionProvider.bonustransactionList!.length,
+                    hasMore: transactionProvider.bonusPaging.hasMore,
+                    loadingMore: transactionProvider.bonusPaging.loadingMore,
+                    onLoadMore: transactionProvider.loadMoreBonus,
+                    itemBuilder: (context, index) => BonusTransactionWidget(
+                        transactionModel:
+                            transactionProvider.bonustransactionList![index]))
                       : const NoDataScreen(icon: Icons.card_giftcard_outlined)
                   : const AppLoading(),
             ),
