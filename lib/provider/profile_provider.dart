@@ -211,6 +211,9 @@ class ProfileProvider with ChangeNotifier {
     return responseModel;
   }
 
+  static const String noWithdrawMethodMessage =
+      'No withdrawal method is available right now. Please try again later or contact support.';
+
   List<String> inputValueList = [];
   bool validityCheck = false;
 
@@ -224,8 +227,14 @@ class ProfileProvider with ChangeNotifier {
     }
   }
 
-  Future<ApiResponse> updateBalance(
-      String balance, BuildContext context) async {
+  Future<void> updateBalance(String balance, BuildContext context) async {
+    final methodIndex = methodSelectedIndex ?? 0;
+    if (methodIndex >= methodList.length) {
+      showCustomSnackBar(noWithdrawMethodMessage, context, isToaster: true);
+      return;
+    }
+    final methodId = methodList[methodIndex].id;
+
     _isLoading = true;
     notifyListeners();
 
@@ -236,10 +245,10 @@ class ProfileProvider with ChangeNotifier {
         inputValueList.add(textEditingController.text.trim());
       }
       ApiResponse apiResponse = await profileRepo!.withdrawBalance(
-          keyList, inputValueList, methodList[methodSelectedIndex!].id, balance);
+          keyList, inputValueList, methodId, balance);
       if (kDebugMode) {
         print(
-            '$balance/${keyList.toString()}/${inputValueList.toString()}/${methodList[methodSelectedIndex!].id}');
+            '$balance/${keyList.toString()}/${inputValueList.toString()}/$methodId');
       }
 
       if (_isSuccessfulResponse(apiResponse)) {
@@ -254,7 +263,7 @@ class ProfileProvider with ChangeNotifier {
             isToaster: true,
             isError: false);
         _refreshWalletAfterWithdraw(context);
-        return apiResponse;
+        return;
       }
 
       inputValueList.clear();
@@ -271,7 +280,6 @@ class ProfileProvider with ChangeNotifier {
       } else {
         ApiChecker.checkApi(apiResponse);
       }
-      return apiResponse;
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -283,8 +291,6 @@ class ProfileProvider with ChangeNotifier {
     if (!context.mounted) return;
     final transactionProvider =
         Provider.of<TransactionProvider>(context, listen: false);
-    await transactionProvider.getTransactionList(context, 'all', '', '');
-    if (!context.mounted) return;
     await transactionProvider.initget_wallet_transaction();
   }
 
@@ -374,8 +380,10 @@ class ProfileProvider with ChangeNotifier {
     }
   }
 
+  /// Bank fields come from the saved Bank Info. Other methods (e.g. UPI) can ask for the
+  /// account holder name too, and there the seller has to be able to type it.
   bool isWithdrawFieldReadOnly(String? inputName) {
-    if (inputName == null) return false;
+    if (inputName == null || !isBankTransferMethodSelected()) return false;
     return _bankWithdrawFieldNames.contains(inputName);
   }
 
@@ -434,6 +442,9 @@ class ProfileProvider with ChangeNotifier {
   Future<void> getWithdrawMethods(BuildContext context) async {
     methodList = [];
     methodsIds = [];
+    methodSelectedIndex = 0;
+    keyList = [];
+    inputFieldControllerList = [];
     ApiResponse response = await profileRepo!.getDynamicWithDrawMethod();
     if (response.response != null && response.response!.statusCode == 200) {
       final data = response.response!.data;
@@ -447,8 +458,6 @@ class ProfileProvider with ChangeNotifier {
       }
       if (methodList.isNotEmpty) {
         setMethodTypeIndex(0, notify: false);
-      } else {
-        methodSelectedIndex = 0;
       }
       for (int index = 0; index < methodList.length; index++) {
         methodsIds.add(methodList[index].id);

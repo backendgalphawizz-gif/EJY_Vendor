@@ -20,7 +20,6 @@ import 'package:sixvalley_vendor_app/view/base/custom_button.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_image.dart';
 
 import 'package:sixvalley_vendor_app/view/screens/Service/ServiceCategoryModel.dart';
-import 'package:sixvalley_vendor_app/view/screens/Service/manage_Service.dart';
 import 'package:sixvalley_vendor_app/view/screens/Service/service_form_widgets.dart';
 import 'package:sixvalley_vendor_app/view/screens/Subcriptionplans/utility_hlepar.dart';
 import 'package:http/http.dart' as http;
@@ -358,15 +357,23 @@ class _EditServicePageState extends State<EditServicePage> {
           ServiceTextField(
             label: 'Unit Price',
             controller: unitPrice,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             hintText: 'Enter price',
+            inputFormatters: ServiceFieldValidators.amountFormatters(),
+            validator: ServiceFieldValidators.price,
           ),
           const ServiceFormGap(),
           ServiceTextField(
             label: 'Discount',
             controller: discountValue,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             hintText: 'Enter discount',
+            inputFormatters: ServiceFieldValidators.amountFormatters(),
+            validator: (value) => ServiceFieldValidators.discount(
+              value,
+              priceText: unitPrice.text,
+              discountType: discountType.text,
+            ),
           ),
           const ServiceFormGap(),
           ServiceDropdownField(
@@ -375,6 +382,9 @@ class _EditServicePageState extends State<EditServicePage> {
             items: const ['flat', 'percent'],
             onChanged: (value) {
               setState(() => discountType.text = value ?? 'flat');
+              if (discountValue.text.isNotEmpty) {
+                _formKey.currentState?.validate();
+              }
             },
           ),
           const ServiceFormGap(),
@@ -392,8 +402,11 @@ class _EditServicePageState extends State<EditServicePage> {
           ServiceTextField(
             label: 'Tax (%)',
             controller: tax,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             hintText: 'Enter tax percentage',
+            inputFormatters:
+                ServiceFieldValidators.amountFormatters(maxIntegerDigits: 3),
+            validator: ServiceFieldValidators.taxPercent,
           ),
           const ServiceFormGap(),
           ServiceTextField(
@@ -426,6 +439,11 @@ class _EditServicePageState extends State<EditServicePage> {
                       btnTxt: 'Update',
                       icon: Icons.check_rounded,
                       onTap: () async {
+                        if (!(_formKey.currentState?.validate() ?? false)) {
+                          UtilityHlepar.getToast(
+                              'Please correct the highlighted fields');
+                          return;
+                        }
                         final hasImages =
                             (imagePathList != null &&
                                 imagePathList!.isNotEmpty) ||
@@ -582,7 +600,7 @@ class _EditServicePageState extends State<EditServicePage> {
       // Make GET request
       final response = await http.get(
         Uri.parse(
-            'https://eyjtent.com/api/v3/seller/services/service-category'),
+            '${AppConstants.baseUrl}/api/v3/seller/services/service-category'),
         headers: {'Authorization': 'Bearer $token'},
       );
 
@@ -628,7 +646,7 @@ class _EditServicePageState extends State<EditServicePage> {
       var request = http.MultipartRequest(
         'POST',
         Uri.parse(
-          'https://eyjtent.com/api/v3/seller/services/update/${widget.manageServiceModel.id}',
+          '${AppConstants.baseUrl}/api/v3/seller/services/update/${widget.manageServiceModel.id}',
         ),
       );
 
@@ -668,17 +686,12 @@ class _EditServicePageState extends State<EditServicePage> {
         print("Service updated successfully: $jsonResponse");
         UtilityHlepar.getToast('Service updated successfully');
 
-        // Navigate to ManageServicesScreen on success
-        if (context.mounted) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => ManageServicesScreen()),
-          );
-        }
-
         setState(() {
           isLoading = false;
         });
+        if (context.mounted) {
+          Navigator.pop(context, true);
+        }
         return true;
       } else {
         print("Failed to update service. Status Code: ${response.statusCode}");

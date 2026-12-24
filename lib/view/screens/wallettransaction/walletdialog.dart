@@ -15,6 +15,7 @@ class AddMoneyDialog extends StatefulWidget {
 
 class _AddMoneyDialogState extends State<AddMoneyDialog> {
   late final TextEditingController _controller;
+  String? _error;
 
   @override
   void initState() {
@@ -37,9 +38,8 @@ class _AddMoneyDialogState extends State<AddMoneyDialog> {
   void _submit() {
     final amount = double.tryParse(_controller.text.trim());
     if (amount == null || amount <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a valid amount')),
-      );
+      // A snack bar would be hidden behind this dialog and the keyboard.
+      setState(() => _error = 'Please enter a valid amount');
       return;
     }
     Navigator.pop(context, amount);
@@ -83,15 +83,20 @@ class _AddMoneyDialogState extends State<AddMoneyDialog> {
               const SizedBox(height: Dimensions.space20),
               TextField(
                 controller: _controller,
-                keyboardType: TextInputType.number,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 autofocus: true,
                 style: ubuntuHeading.copyWith(
                     color: ColorResources.textPrimary(context)),
                 decoration: InputDecoration(
                   labelText: 'Enter amount',
+                  errorText: _error,
                   prefixIcon: Icon(Icons.payments_outlined,
                       color: ColorResources.textSecondary(context)),
                 ),
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
                 onSubmitted: (_) => _submit(),
               ),
               const SizedBox(height: Dimensions.space24),

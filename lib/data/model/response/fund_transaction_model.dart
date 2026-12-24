@@ -30,11 +30,11 @@ class FundTransaction {
 class FundTransactionData {
   int? id;
   int? userId;
-  int? amount;
+  double? amount;
   String? transactionId;
   String? image;
   int? status;
-  Null? remark;
+  String? remark;
   String? createdAt;
   String? updatedAt;
 
@@ -52,11 +52,11 @@ class FundTransactionData {
   FundTransactionData.fromJson(Map<String, dynamic> json) {
     id = json['id'];
     userId = json['user_id'];
-    amount = json['amount'];
-    transactionId = json['transaction_id'];
+    amount = double.tryParse(json['amount']?.toString() ?? '');
+    transactionId = json['transaction_id']?.toString();
     image = json['image'];
     status = json['status'];
-    remark = json['remark'];
+    remark = json['remark']?.toString();
     createdAt = json['created_at'];
     updatedAt = json['updated_at'];
   }

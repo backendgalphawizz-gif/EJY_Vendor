@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:fluttertoast/fluttertoast.dart';
 import 'package:provider/provider.dart';
-import 'package:razorpay_flutter/razorpay_flutter.dart';
+import 'package:sixvalley_vendor_app/view/base/custom_snackbar.dart';
 import 'package:sixvalley_vendor_app/helper/price_converter.dart';
-import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
+import 'package:sixvalley_vendor_app/helper/razorpay_add_money.dart';
 import 'package:sixvalley_vendor_app/provider/profile_provider.dart';
 import 'package:sixvalley_vendor_app/provider/transaction_provider.dart';
-import 'package:sixvalley_vendor_app/utill/app_constants.dart';
 import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/images.dart';
@@ -14,7 +12,6 @@ import 'package:sixvalley_vendor_app/utill/styles.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_edit_dialog.dart';
 import 'package:sixvalley_vendor_app/view/screens/wallet/widget/fund_screen.dart';
 
-import '../../../../provider/splash_provider.dart';
 import '../../wallettransaction/walletdialog.dart';
 
 class WithdrawBalanceWidget extends StatefulWidget {
@@ -25,7 +22,8 @@ class WithdrawBalanceWidget extends StatefulWidget {
 }
 
 class _WithdrawBalanceWidgetState extends State<WithdrawBalanceWidget> {
-  Razorpay? _razorpay;
+  bool _isAddingMoney = false;
+
   @override
   void initState() {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -34,39 +32,7 @@ class _WithdrawBalanceWidgetState extends State<WithdrawBalanceWidget> {
       await profileProvider.getSellerInfo();
       await profileProvider.getWithdrawMethods(context);
     });
-    _razorpay = Razorpay();
-    _razorpay?.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
-    _razorpay?.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
-    _razorpay?.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
     super.initState();
-  }
-
-  Future<void> _handlePaymentSuccess(PaymentSuccessResponse response) async {
-    final transactionProvider =
-        Provider.of<TransactionProvider>(context, listen: false);
-    final profileProvider =
-        Provider.of<ProfileProvider>(context, listen: false);
-
-    await transactionProvider.addMoney(context, response.paymentId, pricerazorpayy);
-    await Future.wait([
-      profileProvider.getSellerInfo(),
-      transactionProvider.getTransactionList(context, 'all', '', ''),
-      transactionProvider.initget_wallet_transaction(),
-    ]);
-  }
-
-  void _handlePaymentError(PaymentFailureResponse response) {
-    Fluttertoast.showToast(msg: "Payment cancelled by user");
-  }
-
-  void _handleExternalWallet(ExternalWalletResponse response) {}
-
-  double pricerazorpayy = 0.0;
-
-  @override
-  void dispose() {
-    _razorpay?.clear();
-    super.dispose();
   }
 
   Future<void> _onAddMoneyTap() async {
@@ -75,10 +41,18 @@ class _WithdrawBalanceWidgetState extends State<WithdrawBalanceWidget> {
       builder: (BuildContext context) => AddMoneyDialog(),
     );
 
-    if (amount != null && amount > 0 && mounted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) openCheckout(amount);
-      });
+    if (amount == null || amount <= 0 || !mounted || _isAddingMoney) return;
+    _isAddingMoney = true;
+    try {
+      await RazorpayAddMoney.checkout(context, amount);
+      if (!mounted) return;
+      final transactionProvider =
+          Provider.of<TransactionProvider>(context, listen: false);
+      await Future.wait([
+        transactionProvider.initget_wallet_transaction(),
+      ]);
+    } finally {
+      _isAddingMoney = false;
     }
   }
 
@@ -96,27 +70,8 @@ class _WithdrawBalanceWidgetState extends State<WithdrawBalanceWidget> {
         Provider.of<TransactionProvider>(context, listen: false);
     await Future.wait([
       profileProvider.getSellerInfo(),
-      transactionProvider.getTransactionList(context, 'all', '', ''),
       transactionProvider.initget_wallet_transaction(),
     ]);
-  }
-
-  void openCheckout(amount) {
-    double res = double.parse(amount.toString());
-    pricerazorpayy = int.parse(res.toStringAsFixed(0)) * 100;
-    // Navigator.of(context).pop();
-    var options = {
-      'key': AppConstants.razorpayTestKey,
-      'amount': "$pricerazorpayy",
-      'name': AppConstants.razorpayMerchantName,
-      'image': AppConstants.razorpayLogoUrl,
-      'description': AppConstants.razorpayMerchantName,
-    };
-    try {
-      _razorpay?.open(options);
-    } catch (e) {
-      debugPrint('Error: e');
-    }
   }
 
   Widget _actionButton({
@@ -359,8 +314,10 @@ class _WithdrawBalanceWidgetState extends State<WithdrawBalanceWidget> {
                         filled: false,
                         onTap: () {
                           if (withdrawable <= 0) {
-                            Fluttertoast.showToast(
-                              msg: userInfo.withdrawLimitMessage(),
+                            showCustomSnackBar(
+                              userInfo.withdrawLimitMessage(),
+                              context,
+                              duration: const Duration(seconds: 5),
                             );
                             return;
                           }

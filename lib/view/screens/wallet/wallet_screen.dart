@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:sixvalley_vendor_app/helper/price_converter.dart';
 import 'package:sixvalley_vendor_app/localization/language_constrants.dart';
 import 'package:sixvalley_vendor_app/provider/profile_provider.dart';
 import 'package:sixvalley_vendor_app/provider/transaction_provider.dart';
@@ -10,9 +9,7 @@ import 'package:sixvalley_vendor_app/view/base/app_loading.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_app_bar.dart';
 import 'package:sixvalley_vendor_app/view/base/no_data_screen.dart';
 import 'package:sixvalley_vendor_app/view/base/title_row.dart';
-import 'package:sixvalley_vendor_app/view/screens/transaction/transaction_screen.dart';
 import 'package:sixvalley_vendor_app/view/screens/wallet/widget/fund_transaction.dart';
-import 'package:sixvalley_vendor_app/view/screens/wallet/widget/wallet_card.dart';
 import 'package:sixvalley_vendor_app/view/screens/wallet/widget/wallet_transaction_list_view.dart';
 import 'package:sixvalley_vendor_app/view/screens/wallet/widget/withdraw_balance_widget.dart';
 
@@ -56,7 +53,6 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
         Provider.of<TransactionProvider>(context, listen: false);
     await Future.wait([
       profileProvider.getSellerInfo(),
-      transactionProvider.getTransactionList(context, 'all', '', ''),
       transactionProvider.initget_wallet_transaction(),
     ]);
   }
@@ -118,7 +114,7 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
                               ),
                               const SizedBox(width: Dimensions.space12),
                               Expanded(
-                                child: Text('Add Money History',
+                                child: Text('Fund Request History',
                                     style: robotoMedium.copyWith(
                                         color: ColorResources.textPrimary(context),
                                         fontSize: Dimensions.fontSizeDefault)),
@@ -245,7 +241,7 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
                         Dimensions.paddingSizeMedium,
                         Dimensions.paddingSizeSmall),
                     child: TitleRow(
-                      title: getTranslated('withdraw_history', context),
+                      title: getTranslated('transactions', context),
                       onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -256,11 +252,7 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
                       builder: (context, transactionProvider, child) {
                     final hasWalletHistory =
                         transactionProvider.walletList.isNotEmpty;
-                    final hasFallbackHistory =
-                        transactionProvider.transactionList?.isNotEmpty == true;
-                    final isLoading = transactionProvider.walletLoading &&
-                        !hasWalletHistory &&
-                        transactionProvider.transactionList == null;
+                    final isLoading = transactionProvider.walletLoading && !hasWalletHistory;
 
                     if (isLoading) {
                       return const AppLoading(
@@ -268,14 +260,14 @@ class _WalletScreenState extends State<WalletScreen> with WidgetsBindingObserver
                       );
                     }
 
-                    if (hasWalletHistory || hasFallbackHistory) {
+                    if (hasWalletHistory) {
                       return WalletTransactionListView(
                         transactionProvider: transactionProvider,
                       );
                     }
 
                     return const NoDataScreen(
-                      message: 'No withdraw history yet',
+                      message: 'No transactions yet',
                       icon: Icons.receipt_long_outlined,
                     );
                   }),

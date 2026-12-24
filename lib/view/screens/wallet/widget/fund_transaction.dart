@@ -3,10 +3,13 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:http/http.dart' as http;
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../data/model/response/fund_transaction_model.dart';
+import '../../../../data/repository/transaction_repo.dart';
+import '../../../../helper/date_converter.dart';
+import '../../../../helper/price_converter.dart';
+import '../../../../provider/transaction_provider.dart';
 import '../../../../utill/app_constants.dart';
 import '../../../../utill/color_resources.dart';
 import '../../../../utill/dimensions.dart';
@@ -14,6 +17,7 @@ import '../../../../utill/styles.dart';
 import '../../../base/app_loading.dart';
 import '../../../base/custom_app_bar.dart';
 import '../../../base/no_data_screen.dart';
+import 'package:sixvalley_vendor_app/view/base/paged_list_view.dart';
 import '../../../base/status_chip.dart';
 
 class FundTransactionScreen extends StatefulWidget {
@@ -36,7 +40,7 @@ class _FundTransactionScreenState extends State<FundTransactionScreen> {
     return Scaffold(
       backgroundColor: ColorResources.getHomeBg(context),
       appBar: const CustomAppBar(
-        title: 'Transactions' /*getTranslated('plans', context)*/,
+        title: 'Fund Request History',
         isBackButtonExist: true,
       ),
       body: isLoading == true && fundList.isEmpty
@@ -50,15 +54,16 @@ class _FundTransactionScreenState extends State<FundTransactionScreen> {
                       children: const [
                         SizedBox(height: 80),
                         NoDataScreen(
-                          message: 'No Data Found',
+                          message: 'No fund requests yet',
                           icon: Icons.receipt_long_outlined,
                         ),
                       ],
                     )
-                  : ListView.builder(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(vertical: Dimensions.space12),
+                  : PagedListView(
                       itemCount: fundList.length,
+                      hasMore: _paging.hasMore,
+                      loadingMore: _paging.loadingMore,
+                      onLoadMore: _loadMore,
                       itemBuilder: (context, index) => Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 720),
@@ -117,7 +122,7 @@ class _FundTransactionScreenState extends State<FundTransactionScreen> {
                         color: ColorResources.textPrimary(context),
                         fontSize: Dimensions.fontSizeDefault)),
                 const SizedBox(height: 2),
-                Text('${item.createdAt}',
+                Text(_dateLabel(item.createdAt),
                     style: ubuntuCaption.copyWith(
                         color: ColorResources.textSecondary(context))),
                 const SizedBox(height: Dimensions.space8),
@@ -126,7 +131,7 @@ class _FundTransactionScreenState extends State<FundTransactionScreen> {
             ),
           ),
           const SizedBox(width: Dimensions.space8),
-          Text('Amount: ${item.amount}',
+          Text(PriceConverter.convertPrice(context, item.amount),
               style: ubuntuTitle.copyWith(
                   color: ColorResources.textPrimary(context),
                   fontSize: Dimensions.fontSizeDefault)),
@@ -135,43 +140,60 @@ class _FundTransactionScreenState extends State<FundTransactionScreen> {
     );
   }
 
+  String _dateLabel(String? value) {
+    final date = DateTime.tryParse(value ?? '');
+    return date == null ? (value ?? '') : DateConverter.dateTimeStringToDateTime(value!);
+  }
+
   bool isLoading = false;
   List<FundTransactionData> fundList = [];
-  Future<void> getTransaction() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    String? token = prefs.getString(AppConstants.token);
-    isLoading = true;
-    setState(() {});
+  final PagedListState _paging = PagedListState();
 
-    final uri =
-        Uri.parse('https://eyjtent.com/api/v3/seller/get_request_money');
-    final request = http.MultipartRequest('POST', uri);
+  Future<void> getTransaction() => _load(firstPage: true);
 
-    request.headers['Authorization'] = 'Bearer $token';
-    // var userid = Provider.of<AuthProvider>(context, listen: false).getAuthID();
-    // Add other fields to the request if needed
-    // request.fields['user_id'] = '$userid';
-    final response = await request.send();
-    print("object AAAArequest ${request.fields}");
-    print("object AAAArequest ${request.url}");
-    // print("object AAAArequest ${response.}");
+  Future<void> _loadMore() async {
+    if (_paging.canLoadMore) await _load(firstPage: false);
+  }
 
-    final responseData = await http.Response.fromStream(response);
-    Map<String, dynamic> responseMap = json.decode(responseData.body);
-    print('Response Map: $responseMap');
-    isLoading = false;
-    setState(() {});
-    // Fluttertoast.showToast(msg: responseMap['message']);
-    if (response.statusCode == 200) {
-      print('Image uploaded successfully');
-      if (responseMap['status'] == true) {
-        fundList = (responseMap['data'] as List)
+  Future<void> _load({required bool firstPage}) async {
+    final ticket = _paging.start(firstPage: firstPage);
+    setState(() => isLoading = firstPage);
+
+    List<FundTransactionData>? items;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final response = await http.post(
+        Uri.parse('${AppConstants.baseUrl}/api/v3/seller/get_request_money'),
+        headers: {
+          'Authorization': 'Bearer ${prefs.getString(AppConstants.token)}',
+        },
+        body: {
+          'limit': '${TransactionRepo.pageSize}',
+          'offset': '${_paging.nextPage}',
+        },
+      );
+      final body = json.decode(response.body);
+      if (response.statusCode == 200 &&
+          body['status'] == true &&
+          body['data'] is List) {
+        items = (body['data'] as List)
             .map((e) => FundTransactionData.fromJson(e))
             .toList();
-        // Navigator.pop(context);
       }
-    } else {
-      print('Image upload failed');
+    } catch (e) {
+      debugPrint('Fund history failed: $e');
     }
+
+    if (!mounted || !_paging.isCurrent(ticket)) return;
+    if (items == null) {
+      Fluttertoast.showToast(msg: 'Could not load transactions');
+    }
+    setState(() {
+      isLoading = false;
+      _paging.finish(received: items?.length);
+      if (items != null) {
+        fundList = [if (!firstPage) ...fundList, ...items];
+      }
+    });
   }
 }

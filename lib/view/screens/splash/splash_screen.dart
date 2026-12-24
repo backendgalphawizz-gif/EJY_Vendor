@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
-import 'package:sixvalley_vendor_app/helper/network_info.dart';
 import 'package:sixvalley_vendor_app/provider/auth_provider.dart';
 import 'package:sixvalley_vendor_app/provider/profile_provider.dart';
 import 'package:sixvalley_vendor_app/provider/splash_provider.dart';
@@ -34,10 +33,6 @@ class SplashScreenState extends State<SplashScreen> {
   void initState() {
     super.initState();
     _loadVersion();
-    // Soft connectivity listener — never block startup.
-    try {
-      NetworkInfo.checkConnectivity(context);
-    } catch (_) {}
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _route();

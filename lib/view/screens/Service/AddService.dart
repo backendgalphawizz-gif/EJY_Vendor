@@ -14,7 +14,6 @@ import 'package:sixvalley_vendor_app/utill/styles.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_app_bar.dart';
 import 'package:sixvalley_vendor_app/view/base/custom_button.dart';
 import 'package:sixvalley_vendor_app/view/screens/Service/ServiceCategoryModel.dart';
-import 'package:sixvalley_vendor_app/view/screens/Service/manage_Service.dart';
 import 'package:sixvalley_vendor_app/view/screens/Service/service_form_widgets.dart';
 import 'package:sixvalley_vendor_app/view/screens/Subcriptionplans/utility_hlepar.dart';
 import 'package:http/http.dart' as http;
@@ -54,6 +53,20 @@ class _AddServicesState extends State<AddServices> {
 
   XFile? thumnailImage;
   bool isLoading = false;
+  bool _submitAttempted = false;
+
+  String? get _categoryError => _submitAttempted && categoryIdValue.text.isEmpty
+      ? 'Please select category'
+      : null;
+
+  String? get _thumbnailError => _submitAttempted && thumnailImage == null
+      ? 'Please upload thumbnail image'
+      : null;
+
+  String? get _serviceImagesError =>
+      _submitAttempted && (imagePathList == null || imagePathList!.isEmpty)
+          ? 'Please upload at least one service image'
+          : null;
   late Future<List<ServiceCategoryModel>?> _categoryFuture;
   @override
   void initState() {
@@ -122,6 +135,9 @@ class _AddServicesState extends State<AddServices> {
           ServiceTextField(
             label: 'Service Name',
             controller: serviceName,
+            isRequired: true,
+            validator: ServiceFieldValidators.requiredText(
+                'Please enter service name'),
           ),
           const ServiceFormGap(),
           ServiceTextField(
@@ -129,33 +145,51 @@ class _AddServicesState extends State<AddServices> {
             controller: serviceDescription,
             maxLines: 5,
             hintText: 'Describe your service',
+            isRequired: true,
+            validator: ServiceFieldValidators.requiredText(
+                'Please enter service description'),
           ),
           const ServiceFormGap(),
           ServiceTextField(
             label: 'Unit Price',
+            isRequired: true,
             controller: unitPrice,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             hintText: 'Enter price',
+            inputFormatters: ServiceFieldValidators.amountFormatters(),
+            validator: ServiceFieldValidators.price,
           ),
           const ServiceFormGap(),
           ServiceTextField(
             label: 'Discount',
+            isRequired: true,
             controller: discountValue,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             hintText: 'Enter discount',
+            inputFormatters: ServiceFieldValidators.amountFormatters(),
+            validator: (value) => ServiceFieldValidators.discount(
+              value,
+              priceText: unitPrice.text,
+              discountType: discountType.text,
+            ),
           ),
           const ServiceFormGap(),
           ServiceDropdownField(
             label: 'Discount Type',
+            isRequired: true,
             value: discountType.text,
             items: const ['flat', 'percent'],
             onChanged: (value) {
               setState(() => discountType.text = value ?? 'flat');
+              if (discountValue.text.isNotEmpty) {
+                _formKey.currentState?.validate();
+              }
             },
           ),
           const ServiceFormGap(),
           ServiceDropdownField(
             label: 'Tax Model',
+            isRequired: true,
             value: taxModelValue,
             items: const ['include', 'exclude'],
             onChanged: (value) {
@@ -168,8 +202,11 @@ class _AddServicesState extends State<AddServices> {
           ServiceTextField(
             label: 'Tax (%)',
             controller: tax,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             hintText: 'Enter tax percentage',
+            inputFormatters:
+                ServiceFieldValidators.amountFormatters(maxIntegerDigits: 3),
+            validator: ServiceFieldValidators.taxPercent,
           ),
           const ServiceFormGap(),
           ServiceTextField(
@@ -182,12 +219,16 @@ class _AddServicesState extends State<AddServices> {
           const ServiceFormGap(),
           ServiceImageUploadCard(
             label: 'Thumbnail Image',
+            isRequired: true,
+            errorText: _thumbnailError,
             onTap: _pickThumbnail,
             preview: _buildThumbnailPreview(),
           ),
           const ServiceFormGap(),
           ServiceImageUploadCard(
             label: 'Service Images',
+            isRequired: true,
+            errorText: _serviceImagesError,
             onTap: _pickServiceImages,
             preview: _buildServiceImagesPreview(),
           ),
@@ -202,6 +243,17 @@ class _AddServicesState extends State<AddServices> {
                       btnTxt: 'Submit',
                       icon: Icons.check_rounded,
                       onTap: () async {
+                        setState(() => _submitAttempted = true);
+                        final isFormValid =
+                            _formKey.currentState?.validate() ?? false;
+                        if (!isFormValid ||
+                            _categoryError != null ||
+                            _thumbnailError != null ||
+                            _serviceImagesError != null) {
+                          UtilityHlepar.getToast(
+                              'Please correct the highlighted fields');
+                          return;
+                        }
                         if (serviceName.text != '' &&
                             serviceDescription.text != '' &&
                             unitPrice.text != '' &&
@@ -282,6 +334,7 @@ class _AddServicesState extends State<AddServices> {
             children: [
               const ServiceFormLabel(
                 label: 'Select Category',
+                isRequired: true,
               ),
               Container(
                 height: 50,
@@ -306,6 +359,7 @@ class _AddServicesState extends State<AddServices> {
             children: [
               const ServiceFormLabel(
                 label: 'Select Category',
+                isRequired: true,
               ),
               Container(
                 height: 50,
@@ -314,6 +368,9 @@ class _AddServicesState extends State<AddServices> {
                 child: const Icon(Icons.error_outline,
                     color: ColorResources.danger),
               ),
+              ServiceFieldError(
+                errorText: _categoryError ?? 'Failed to load categories',
+              ),
             ],
           );
         }
@@ -321,6 +378,8 @@ class _AddServicesState extends State<AddServices> {
         final serviceList = snapshot.data!;
         return ServiceDropdownField(
           label: 'Select Category',
+          isRequired: true,
+          errorText: _categoryError,
           value: selectedCategory,
           items: serviceList.map((e) => e.name ?? '').where((n) => n.isNotEmpty).toList(),
           hintText: 'Choose category',
@@ -451,13 +510,12 @@ class _AddServicesState extends State<AddServices> {
         print("Service added successfully.");
         UtilityHlepar.getToast('Service added successfully');
 
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => ManageServicesScreen()),
-        );
         setState(() {
           isLoading = false;
         });
+        if (context.mounted) {
+          Navigator.pop(context, true);
+        }
 
         return true;
       } else {

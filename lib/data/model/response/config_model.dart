@@ -29,6 +29,7 @@ class ConfigModel {
   int? _decimalPointSetting;
   String? _companyLogo;
   String? _paymentQr;
+  String? _razorpayKey;
   int? _posActive;
 
 
@@ -151,6 +152,7 @@ class ConfigModel {
   int? get decimalPointSetting => _decimalPointSetting;
   String? get companyLogo => _companyLogo;
   String? get paymentQr => _paymentQr;
+  String? get razorpayKey => _razorpayKey;
   int? get posActive => _posActive;
 
 
@@ -204,6 +206,7 @@ class ConfigModel {
     }
     _companyLogo =json['company_logo']??'';
     _paymentQr = json['payment_qr']?.toString();
+    _razorpayKey = json['razorpay_key']?.toString();
     if(json['pos_active'] != null){
       try{
         _posActive =json['pos_active'];
@@ -265,6 +268,7 @@ class ConfigModel {
     data['company_email'] = _companyEmail;
     data['company_logo'] = _companyLogo;
     data['payment_qr'] = _paymentQr;
+    data['razorpay_key'] = _razorpayKey;
     if (_decimalPointSetting != null) {
       data['decimal_point_settings'] = _decimalPointSetting;
     }

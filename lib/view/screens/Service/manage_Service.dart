@@ -1158,7 +1158,9 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
         children: [
           if (price != null) ...[
             const SizedBox(height: 6),
-            Row(
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              runSpacing: 2,
               children: [
                 Icon(
                   Icons.currency_rupee_sharp,
@@ -1484,7 +1486,7 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
                   child: OutlinedButton.icon(
                     onPressed: () async {
                       //!uncomment
-                      bool result = await Navigator.push(
+                      await Navigator.push(
                           context,
                           MaterialPageRoute(
                               builder: (context) => EditServicePage(
@@ -1729,6 +1731,7 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
       {required ManageServiceModel manageServiceModel,
       required bool isEdit,
       TimeSlot? timeSlot}) async {
+    String? toTimeError;
     await showDialog(
       context: context,
       builder: (context) {
@@ -1774,11 +1777,14 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
                         initialTime: fromTime ?? TimeOfDay.now(),
                       );
                       if (pickedTime != null) {
-                        setState(() => fromTime = pickedTime);
-                        if (toTime != null &&
-                            !_isValidTimeRange(fromTime!, toTime!)) {
-                          setState(() => toTime = null);
-                        }
+                        setState(() {
+                          fromTime = pickedTime;
+                          toTimeError = null;
+                          if (toTime != null &&
+                              !_isValidTimeRange(fromTime!, toTime!)) {
+                            toTime = null;
+                          }
+                        });
                       }
                     },
                   ),
@@ -1787,28 +1793,33 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
                     context,
                     label: 'To',
                     value: toTime != null ? _formatTimeOfDay(toTime!) : '--:--',
+                    errorText: toTimeError,
                     onTap: () async {
                       if (fromTime == null) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                              content: Text('Please select From Time first!')),
-                        );
+                        setState(() =>
+                            toTimeError = 'Please select From Time first!');
                         return;
                       }
+                      final fromMinutes =
+                          fromTime!.hour * 60 + fromTime!.minute;
+                      final defaultToMinutes =
+                          (fromMinutes + 1).clamp(0, 24 * 60 - 1).toInt();
                       TimeOfDay? pickedTime = await _showAmPmTimePicker(
                         context,
                         initialTime: toTime ??
-                            fromTime!.replacing(minute: fromTime!.minute + 1),
+                            TimeOfDay(
+                                hour: defaultToMinutes ~/ 60,
+                                minute: defaultToMinutes % 60),
                       );
-                      if (pickedTime != null &&
-                          _isValidTimeRange(fromTime!, pickedTime)) {
-                        setState(() => toTime = pickedTime);
-                      } else if (pickedTime != null) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                              content:
-                                  Text('To Time must be after From Time!')),
-                        );
+                      if (pickedTime == null) return;
+                      if (_isValidTimeRange(fromTime!, pickedTime)) {
+                        setState(() {
+                          toTime = pickedTime;
+                          toTimeError = null;
+                        });
+                      } else {
+                        setState(() =>
+                            toTimeError = 'To Time must be after From Time!');
                       }
                     },
                   ),
@@ -1869,39 +1880,60 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
   Widget _timePickerTile(BuildContext context,
       {required String label,
       required String value,
+      String? errorText,
       required VoidCallback onTap}) {
-    return Material(
-      color: ColorResources.surfaceVariant(context),
-      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-              horizontal: Dimensions.space16, vertical: Dimensions.space12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label,
-                        style: ubuntuCaption.copyWith(
-                            color: ColorResources.textSecondary(context))),
-                    const SizedBox(height: 2),
-                    Text(value,
-                        style: robotoMedium.copyWith(
-                            fontSize: Dimensions.fontSizeLarge,
-                            color: ColorResources.textPrimary(context))),
-                  ],
-                ),
+    final hasError = errorText != null && errorText.isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Material(
+          color: ColorResources.surfaceVariant(context),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+            side: hasError
+                ? const BorderSide(color: ColorResources.danger, width: 1)
+                : BorderSide.none,
+          ),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: Dimensions.space16,
+                  vertical: Dimensions.space12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label,
+                            style: ubuntuCaption.copyWith(
+                                color: ColorResources.textSecondary(context))),
+                        const SizedBox(height: 2),
+                        Text(value,
+                            style: robotoMedium.copyWith(
+                                fontSize: Dimensions.fontSizeLarge,
+                                color: ColorResources.textPrimary(context))),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.access_time_rounded,
+                      color: Theme.of(context).primaryColor),
+                ],
               ),
-              Icon(Icons.access_time_rounded,
-                  color: Theme.of(context).primaryColor),
-            ],
+            ),
           ),
         ),
-      ),
+        if (hasError)
+          Padding(
+            padding: const EdgeInsets.only(
+                left: Dimensions.space16, top: Dimensions.space4),
+            child: Text(errorText!,
+                style: ubuntuCaption.copyWith(color: ColorResources.danger)),
+          ),
+      ],
     );
   }
 
@@ -1923,7 +1955,7 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
       // Create the request
       var request = http.MultipartRequest(
         'POST',
-        Uri.parse('https://eyjtent.com/api/v3/seller/services/add_time_slots'),
+        Uri.parse('${AppConstants.baseUrl}/api/v3/seller/services/add_time_slots'),
       );
 
       // Add service_id and time slots to the request
@@ -1975,7 +2007,7 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
       var request = http.MultipartRequest(
         'POST',
         Uri.parse(
-          'https://eyjtent.com/api/v3/seller/services/upadte_time_slot',
+          '${AppConstants.baseUrl}/api/v3/seller/services/upadte_time_slot',
         ),
       );
 
@@ -2020,7 +2052,7 @@ class _ManageServicesScreenState extends State<ManageServicesScreen> {
   Future<bool>? deleteTimeSlot(String id) async {
     // Define the URL for the API request
     final url =
-        'https://eyjtent.com/api/v3/seller/services/delete_time_slot/$id';
+        '${AppConstants.baseUrl}/api/v3/seller/services/delete_time_slot/$id';
 
     try {
       // Retrieve the token from SharedPreferences

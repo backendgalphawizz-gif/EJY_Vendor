@@ -41,13 +41,10 @@ class BookingPaymentInfoSection extends StatelessWidget {
       final paid = booking.isPaid == 1;
       badge = paid ? 'Paid online' : 'Payment pending';
       color = paid ? ColorResources.success : ColorResources.warning;
-      if (!paid) {
-        lines.add(
-          'Payment not confirmed yet. Earnings will be credited after admin confirms payment.',
-        );
-      }
       lines.add(
-        'Your earnings will be added to your wallet when you mark this booking Completed.',
+        paid
+            ? 'Your earnings will be added to your wallet when you mark this booking Completed.'
+            : 'Payment not confirmed yet. Your earnings will be added to your wallet only after the payment is confirmed and the booking is Completed.',
       );
     } else if (BookingPaymentHelper.isFullWallet(booking)) {
       badge = 'Paid from wallet';

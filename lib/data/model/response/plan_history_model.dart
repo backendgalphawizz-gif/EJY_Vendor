@@ -1,5 +1,13 @@
 import 'dart:convert';
 
+DateTime? _date(dynamic value) =>
+    value == null ? null : DateTime.tryParse(value.toString());
+
+int? _int(dynamic value) =>
+    value is num ? value.toInt() : num.tryParse('$value')?.toInt();
+
+String? _day(DateTime? date) => date?.toIso8601String().split('T').first;
+
 class PlanhistoryModel {
   final bool? status;
   final Data? data;
@@ -44,12 +52,8 @@ class Data {
   String toRawJson() => json.encode(toJson());
 
   factory Data.fromJson(Map<String, dynamic> json) => Data(
-        purchaseDate: json["purchase_date"] == null
-            ? null
-            : DateTime.parse(json["purchase_date"]),
-        expireDate: json["expire_date"] == null
-            ? null
-            : DateTime.parse(json["expire_date"]),
+        purchaseDate: _date(json["purchase_date"]),
+        expireDate: _date(json["expire_date"]),
         activePlan: json["active_plan"] == null
             ? null
             : Plan.fromJson(json["active_plan"]),
@@ -60,10 +64,8 @@ class Data {
       );
 
   Map<String, dynamic> toJson() => {
-        "purchase_date":
-            "${purchaseDate!.year.toString().padLeft(4, '0')}-${purchaseDate!.month.toString().padLeft(2, '0')}-${purchaseDate!.day.toString().padLeft(2, '0')}",
-        "expire_date":
-            "${expireDate!.year.toString().padLeft(4, '0')}-${expireDate!.month.toString().padLeft(2, '0')}-${expireDate!.day.toString().padLeft(2, '0')}",
+        "purchase_date": _day(purchaseDate),
+        "expire_date": _day(expireDate),
         "active_plan": activePlan?.toJson(),
         "plan_history": planHistory == null
             ? []
@@ -121,30 +123,26 @@ class Plan {
   String toRawJson() => json.encode(toJson());
 
   factory Plan.fromJson(Map<String, dynamic> json) => Plan(
-        id: json["id"],
-        title: json["title"]!,
-        description: json["description"]!,
-        amount: json["amount"],
-        discountAmount: json["discount_amount"],
-        days: json["days"],
+        id: _int(json["id"]),
+        title: json["title"]?.toString(),
+        description: json["description"]?.toString(),
+        amount: _int(json["amount"]),
+        discountAmount: _int(json["discount_amount"]),
+        days: _int(json["days"]),
         level: json["level"],
-        status: json["status"],
-        frenchiseBonus: json["frenchise_bonus"],
-        districtBonus: json["district_bonus"],
-        stateBonus: json["state_bonus"],
-        shopBonus: json["shop_bonus"],
-        repurchaseFrenchiseBonus: json["repurchase_frenchise_bonus"],
-        repurchaseDistrictBonus: json["repurchase_district_bonus"],
-        repurchaseStateBonus: json["repurchase_state_bonus"],
-        selfPurchaseBonus: json["self_purchase_bonus"],
+        status: _int(json["status"]),
+        frenchiseBonus: _int(json["frenchise_bonus"]),
+        districtBonus: _int(json["district_bonus"]),
+        stateBonus: _int(json["state_bonus"]),
+        shopBonus: _int(json["shop_bonus"]),
+        repurchaseFrenchiseBonus: _int(json["repurchase_frenchise_bonus"]),
+        repurchaseDistrictBonus: _int(json["repurchase_district_bonus"]),
+        repurchaseStateBonus: _int(json["repurchase_state_bonus"]),
+        selfPurchaseBonus: _int(json["self_purchase_bonus"]),
         dailyBonusTillDays: json["daily_bonus_till_days"],
         dailyBonusLimit: json["daily_bonus_limit"],
-        createdAt: json["created_at"] == null
-            ? null
-            : DateTime.parse(json["created_at"]),
-        updatedAt: json["updated_at"] == null
-            ? null
-            : DateTime.parse(json["updated_at"]),
+        createdAt: _date(json["created_at"]),
+        updatedAt: _date(json["updated_at"]),
       );
 
   Map<String, dynamic> toJson() => {
@@ -213,20 +211,16 @@ class PlanHistory {
   String toRawJson() => json.encode(toJson());
 
   factory PlanHistory.fromJson(Map<String, dynamic> json) => PlanHistory(
-        id: json["id"],
+        id: _int(json["id"]),
         userId: json["user_id"],
-        sellerId: json["seller_id"],
-        planId: json["plan_id"],
-        transactionId: json["transaction_id"],
-        amount: json["amount"],
-        remark: json["remark"],
-        status: json["status"],
-        expireDate: json["expire_date"] == null
-            ? null
-            : DateTime.parse(json["expire_date"]),
-        createdAt: json["created_at"] == null
-            ? null
-            : DateTime.parse(json["created_at"]),
+        sellerId: _int(json["seller_id"]),
+        planId: _int(json["plan_id"]),
+        transactionId: json["transaction_id"]?.toString(),
+        amount: json["amount"]?.toString(),
+        remark: json["remark"]?.toString(),
+        status: json["status"]?.toString(),
+        expireDate: _date(json["expire_date"]),
+        createdAt: _date(json["created_at"]),
         updatedAt: json["updated_at"],
         plan: json["plan"] == null ? null : Plan.fromJson(json["plan"]),
       );
@@ -240,8 +234,7 @@ class PlanHistory {
         "amount": amount,
         "remark": remark,
         "status": status,
-        "expire_date":
-            "${expireDate!.year.toString().padLeft(4, '0')}-${expireDate!.month.toString().padLeft(2, '0')}-${expireDate!.day.toString().padLeft(2, '0')}",
+        "expire_date": _day(expireDate),
         "created_at": createdAt?.toIso8601String(),
         "updated_at": updatedAt,
         "plan": plan?.toJson(),

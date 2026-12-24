@@ -60,7 +60,7 @@ class MethodFields {
     inputType = json['input_type'];
     inputName = json['input_name'];
     placeholder = json['placeholder'];
-    isRequired = json['is_required'];
+    isRequired = int.tryParse(json['is_required']?.toString() ?? '');
   }
 
   Map<String, dynamic> toJson() {

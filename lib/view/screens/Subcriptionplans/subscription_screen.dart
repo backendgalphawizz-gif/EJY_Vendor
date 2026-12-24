@@ -7,8 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sixvalley_vendor_app/data/model/response/subscrption_model.dart';
+import 'package:sixvalley_vendor_app/helper/razorpay_add_money.dart';
 import 'package:sixvalley_vendor_app/utill/app_constants.dart';
-import 'package:sixvalley_vendor_app/view/screens/Subcriptionplans/purchase_plan_model.dart';
 import 'package:sixvalley_vendor_app/view/screens/Subcriptionplans/utility_hlepar.dart';
 import '../../../localization/language_constrants.dart';
 import '../../base/custom_app_bar.dart';
@@ -311,7 +311,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     var request = http.Request(
         'GET',
         Uri.parse(
-            'https://eyjtent.com/api/v1/auth/get_plans'));
+            '${AppConstants.baseUrl}/api/v1/auth/get_plans'));
     http.StreamedResponse response = await request.send();
     print("sfsfsfs${request}");
     if (response.statusCode == 200) {
@@ -329,10 +329,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   checkOut(price) {
-    print(price);
+    final rupees = double.tryParse('$price') ?? 0;
+    if (rupees <= 0) {
+      UtilityHlepar.getToast("Plan amount is not valid");
+      return;
+    }
     var options = {
-      'key': "rzp_test_CpvP0qcfS4CSJD",
-      'amount': price * 100,
+      'key': RazorpayAddMoney.key(context),
+      'amount': (rupees * 100).round(),
       'currency': 'INR',
       'name': AppConstants.razorpayMerchantName,
       'description': AppConstants.razorpayMerchantName,
@@ -344,8 +348,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   Future<void> _handlePaymentSuccess(PaymentSuccessResponse response) async {
-    var userId = await MyToken.getUserID();
-    UtilityHlepar.getToast("Payment Successful");
     purchasePlan(
         planId: planID, txnId: "${response.paymentId}", amount: planeAmount);
   }
@@ -364,33 +366,46 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     var userIdValue = await MyToken.getUserID();
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString(AppConstants.token) ?? '';
-    var request = http.MultipartRequest(
-        'POST',
-        Uri.parse(
-            '${AppConstants.baseUrl}/api/v1/auth/purchase_plan'));
-    request.fields.addAll({
-      'user_id': '$userIdValue',
-      'plan_id': planId,
-      'transaction_id': txnId,
-      'amount': amount,
-      'remark': 'ok'
-    });
-    if (token.isNotEmpty) {
-      request.headers['Authorization'] = 'Bearer $token';
-    }
 
-    http.StreamedResponse response = await request.send();
-
-    if (response.statusCode == 200) {
-      final str = await response.stream.bytesToString();
-      final jsonResponse = PurchasePlanModel.fromJson(json.decode(str));
-      if (jsonResponse.responseCode == "1") {
-        UtilityHlepar.getToast("Plan Purchases Successfully!");
-        Navigator.pop(context, true);
+    String? message;
+    bool purchased = false;
+    // The payment is already made: when there is no answer, or it is still being
+    // verified, send the same payment again. The server never counts it twice.
+    for (int attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) await Future.delayed(const Duration(seconds: 3));
+      bool retry = false;
+      try {
+        final request = http.MultipartRequest('POST',
+            Uri.parse('${AppConstants.baseUrl}/api/v1/auth/purchase_plan'));
+        request.fields.addAll({
+          'user_id': '$userIdValue',
+          'plan_id': planId,
+          'transaction_id': txnId,
+          'amount': amount,
+          'remark': 'ok'
+        });
+        if (token.isNotEmpty) {
+          request.headers['Authorization'] = 'Bearer $token';
+        }
+        final response = await request.send();
+        final body = json.decode(await response.stream.bytesToString());
+        if (body is Map) {
+          message = (body['message'] ?? body['msg'])?.toString();
+          purchased = response.statusCode == 200 && body['status'] == true;
+          retry = body['pending'] == true;
+        }
+      } catch (e) {
+        log('purchase_plan failed: $e');
+        retry = true;
       }
-      return PurchasePlanModel.fromJson(json.decode(str));
+      if (purchased || !retry) break;
+    }
+    if (purchased) {
+      UtilityHlepar.getToast(message ?? "Plan Purchases Successfully!");
+      if (mounted) Navigator.pop(context, true);
     } else {
-      return null;
+      UtilityHlepar.getToast(
+          "${message ?? 'Plan could not be activated. Please contact support.'} (Payment ID: $txnId)");
     }
   }
 }

@@ -47,6 +47,12 @@ android {
         main.java.srcDirs += 'src/main/kotlin'
     }
 
+    // The lint tool itself crashes on some plugins during release builds.
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
     defaultConfig {
 
         applicationId "com.ejyvendor"

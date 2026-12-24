@@ -136,7 +136,7 @@ class ProfileRepo {
 
   Future<ApiResponse> getKYC(String userId) async {
     try {
-      Map data = {"user_id": "$userId", "type": "user"};
+      Map data = {"user_id": "$userId", "type": "seller"};
       final response = await dioClient!.post(AppConstants.getKYC, data: data);
       return ApiResponse.withSuccess(response);
     } catch (e) {
@@ -176,7 +176,7 @@ class ProfileRepo {
     fields.addAll(<String, String>{
       '_method': 'post',
       'user_id': userInfoModel.user_id.toString()!,
-      'type': "user",
+      'type': "seller",
       'pan_number': userInfoModel.pan_number!,
       'adhar_number': userInfoModel.adhar_number!,
       'nomini_name': userInfoModel.nomini_name!,

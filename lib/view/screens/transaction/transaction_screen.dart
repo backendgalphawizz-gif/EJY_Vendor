@@ -6,8 +6,8 @@ import 'package:sixvalley_vendor_app/utill/color_resources.dart';
 import 'package:sixvalley_vendor_app/utill/dimensions.dart';
 import 'package:sixvalley_vendor_app/utill/styles.dart';
 import 'package:sixvalley_vendor_app/view/base/app_loading.dart';
-import 'package:sixvalley_vendor_app/view/base/custom_app_bar.dart';
 import 'package:sixvalley_vendor_app/view/base/no_data_screen.dart';
+import 'package:sixvalley_vendor_app/view/base/paged_list_view.dart';
 import 'package:sixvalley_vendor_app/view/screens/transaction/widget/transaction_widget.dart';
 
 class TransactionScreen extends StatefulWidget {
@@ -20,7 +20,7 @@ class TransactionScreen extends StatefulWidget {
 class _TransactionScreenState extends State<TransactionScreen> {
   void _loadData(BuildContext context) {
     Provider.of<TransactionProvider>(context, listen: false)
-        .getTransactionList(context, 'all', '', '');
+        .setIndex(context, 0);
     Provider.of<TransactionProvider>(context, listen: false)
         .initMonthTypeList();
     Provider.of<TransactionProvider>(context, listen: false).initYearList();
@@ -33,7 +33,9 @@ class _TransactionScreenState extends State<TransactionScreen> {
   @override
   void initState() {
     super.initState();
-    _loadData(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadData(context);
+    });
   }
 
   @override
@@ -62,12 +64,14 @@ class _TransactionScreenState extends State<TransactionScreen> {
             Expanded(
               child: transactionProvider.transactionList != null
                   ? transactionProvider.transactionList!.isNotEmpty
-                      ? ListView.builder(
-                          itemCount:
-                              transactionProvider.transactionList!.length,
-                          itemBuilder: (context, index) => TransactionWidget(
-                              transactionModel:
-                                  transactionProvider.transactionList![index]))
+                      ? PagedListView(
+                    itemCount: transactionProvider.transactionList!.length,
+                    hasMore: transactionProvider.transactionPaging.hasMore,
+                    loadingMore: transactionProvider.transactionPaging.loadingMore,
+                    onLoadMore: transactionProvider.loadMoreTransactions,
+                    itemBuilder: (context, index) => TransactionWidget(
+                        transactionModel:
+                            transactionProvider.transactionList![index]))
                       : const NoDataScreen(icon: Icons.receipt_long_outlined)
                   : const AppLoading(),
             ),

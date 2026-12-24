@@ -45,8 +45,16 @@ class _PlanHistoryPageState extends State<PlanHistoryPage> {
               )
             : planHistoryModel == null ||
                     planHistoryModel!.data == null ||
-                    planHistoryModel!.data!.planHistory == null
-                ? Text('No Data Found')
+                    (planHistoryModel!.data!.activePlan == null &&
+                        (planHistoryModel!.data!.planHistory == null ||
+                            planHistoryModel!.data!.planHistory!.isEmpty))
+                ? Center(
+                    child: Text(
+                      'No Data Found',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 16),
+                    ),
+                  )
                 : Column(
                     children: [
                       planHistoryModel!.data!.activePlan == null
@@ -65,7 +73,7 @@ class _PlanHistoryPageState extends State<PlanHistoryPage> {
                                       ListTile(
                                         contentPadding: EdgeInsets.zero,
                                         title: Text(
-                                            "Title : ${planHistoryModel!.data!.activePlan!.title}"),
+                                            "Title : ${planHistoryModel!.data!.activePlan!.title ?? '-'}"),
                                         subtitle: Column(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
@@ -79,12 +87,12 @@ class _PlanHistoryPageState extends State<PlanHistoryPage> {
                                               height: 5.0,
                                             ),
                                             Text(
-                                                "Expiry Date: ${planHistoryModel!.data!.expireDate.toString().split(" ")[0]}"),
+                                                "Expiry Date: ${_day(planHistoryModel!.data!.expireDate)}"),
                                             SizedBox(
                                               height: 5.0,
                                             ),
                                             Text(
-                                                "₹ ${planHistoryModel!.data!.activePlan!.amount}"),
+                                                "₹ ${planHistoryModel!.data!.activePlan!.amount ?? 0}"),
                                           ],
                                         ),
                                         trailing: Text(
@@ -107,7 +115,7 @@ class _PlanHistoryPageState extends State<PlanHistoryPage> {
                                           Chip(
                                               backgroundColor: Colors.blue,
                                               label: Text(
-                                                "Purchase Date: ${planHistoryModel!.data!.activePlan!.createdAt.toString().split(" ")[0]}",
+                                                "Purchase Date: ${_day(planHistoryModel!.data!.purchaseDate)}",
                                                 style: TextStyle(
                                                     color: Colors.white),
                                               )),
@@ -124,19 +132,30 @@ class _PlanHistoryPageState extends State<PlanHistoryPage> {
                             fontSize: 18, fontWeight: FontWeight.bold),
                       ),
                       Expanded(
-                        child: ListView.builder(
-                          itemCount: planHistoryModel!
-                              .data!.planHistory!.length, // his.data!.length,
-                          itemBuilder: (BuildContext context, int index) {
-                            PlanHistory planHistory =
-                                planHistoryModel!.data!.planHistory![index];
-                            return listTile(planHistory);
-                          },
-                        ),
+                        child: planHistoryModel!.data!.planHistory == null ||
+                                planHistoryModel!.data!.planHistory!.isEmpty
+                            ? Center(
+                                child: Text(
+                                  'No Data Found',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 16),
+                                ),
+                              )
+                            : ListView.builder(
+                                itemCount:
+                                    planHistoryModel!.data!.planHistory!.length,
+                                itemBuilder: (BuildContext context, int index) {
+                                  PlanHistory planHistory = planHistoryModel!
+                                      .data!.planHistory![index];
+                                  return listTile(planHistory);
+                                },
+                              ),
                       ),
                     ],
                   ));
   }
+
+  String _day(DateTime? date) => date?.toString().split(' ').first ?? '-';
 
   Widget listTile(PlanHistory planHistory) {
     return Padding(
@@ -150,7 +169,7 @@ class _PlanHistoryPageState extends State<PlanHistoryPage> {
             children: [
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text("Title : ${planHistory.plan!.title}"),
+                title: Text("Title : ${planHistory.plan?.title ?? '-'}"),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -163,11 +182,12 @@ class _PlanHistoryPageState extends State<PlanHistoryPage> {
                       height: 5.0,
                     ),
                     Text(
-                        "Expiry Date: ${planHistory.expireDate.toString().split(" ")[0]}"),
+                        "Expiry Date: ${_day(planHistory.expireDate)}"),
                     SizedBox(
                       height: 5.0,
                     ),
-                    Text("₹ ${planHistory.plan!.amount}"),
+                    Text(
+                        "₹ ${planHistory.plan?.amount ?? planHistory.amount ?? 0}"),
                   ],
                 ),
               ),
@@ -202,23 +222,24 @@ class _PlanHistoryPageState extends State<PlanHistoryPage> {
       }
 
       http.StreamedResponse response = await request.send();
+      if (!mounted) return;
 
       if (response.statusCode == 200) {
         final str = await response.stream.bytesToString();
         print(str);
+        if (!mounted) return;
         var finalResponse = PlanhistoryModel.fromJson(json.decode(str));
         setState(() {
           planHistoryModel = finalResponse;
         });
         log(finalResponse.toString());
         //return PlansModel.fromJson(json.decode(str));
-      } else {
-        return null;
       }
       setState(() {
         isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         isLoading = false;
       });
